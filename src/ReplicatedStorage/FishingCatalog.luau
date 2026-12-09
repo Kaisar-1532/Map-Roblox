@@ -25,6 +25,7 @@ FishingCatalog.RODS = {
 		id = "rod_bambu",
 		name = "Tongkat Bambu Klasik",
 		tier = 1,
+		maxDurability = 100,
 		price = 10,
 		maxCastDistance = 26,
 		maxLineWeightKg = 5,
@@ -36,6 +37,7 @@ FishingCatalog.RODS = {
 		id = "rod_karbon",
 		name = "Joran Serat Karbon S20",
 		tier = 2,
+		maxDurability = 140,
 		price = 65,
 		maxCastDistance = 42,
 		maxLineWeightKg = 12,
@@ -47,6 +49,7 @@ FishingCatalog.RODS = {
 		id = "rod_sungai",
 		name = "Joran Sungai Nusantara Pro",
 		tier = 3,
+		maxDurability = 185,
 		price = 190,
 		maxCastDistance = 62,
 		maxLineWeightKg = 22,
@@ -58,6 +61,7 @@ FishingCatalog.RODS = {
 		id = "rod_turnamen",
 		name = "Joran Turnamen Emas V8",
 		tier = 4,
+		maxDurability = 240,
 		price = 450,
 		maxCastDistance = 85,
 		maxLineWeightKg = 40,
@@ -72,6 +76,7 @@ FishingCatalog.REELS = {
 		id = "reel_pemula",
 		name = "Reel Putar Pemula 1000",
 		tier = 1,
+		maxDurability = 100,
 		price = 10,
 		maxDragKg = 4.5,
 		retrieveSpeed = 1.0,
@@ -82,6 +87,7 @@ FishingCatalog.REELS = {
 		id = "reel_bearing",
 		name = "Reel Bearing Halus 3000",
 		tier = 2,
+		maxDurability = 140,
 		price = 60,
 		maxDragKg = 10.5,
 		retrieveSpeed = 1.35,
@@ -92,6 +98,7 @@ FishingCatalog.REELS = {
 		id = "reel_presisi",
 		name = "Reel Drag Presisi 5000",
 		tier = 3,
+		maxDurability = 185,
 		price = 180,
 		maxDragKg = 19.5,
 		retrieveSpeed = 1.75,
@@ -102,6 +109,7 @@ FishingCatalog.REELS = {
 		id = "reel_titan",
 		name = "Reel Titan Baitcaster 8000",
 		tier = 4,
+		maxDurability = 240,
 		price = 420,
 		maxDragKg = 34.0,
 		retrieveSpeed = 2.2,
@@ -115,6 +123,7 @@ FishingCatalog.LINES = {
 		id = "line_nilon4",
 		name = "Senar Nilon 4lb (2.5 kg)",
 		tier = 1,
+		maxDurability = 65,
 		price = 5,
 		breakStrengthKg = 4.0,
 		visibilityPenalty = 0.0,
@@ -125,6 +134,7 @@ FishingCatalog.LINES = {
 		id = "line_fluoro10",
 		name = "Senar Fluorocarbon 10lb",
 		tier = 2,
+		maxDurability = 95,
 		price = 45,
 		breakStrengthKg = 9.5,
 		visibilityPenalty = -0.1, -- lebih tersamar di air jernih!
@@ -135,6 +145,7 @@ FishingCatalog.LINES = {
 		id = "line_braid20",
 		name = "Benang Braid PE 20lb",
 		tier = 3,
+		maxDurability = 135,
 		price = 140,
 		breakStrengthKg = 18.0,
 		visibilityPenalty = 0.05,
@@ -145,6 +156,7 @@ FishingCatalog.LINES = {
 		id = "line_titanium35",
 		name = "Benang Titanium Core 35lb",
 		tier = 4,
+		maxDurability = 190,
 		price = 320,
 		breakStrengthKg = 32.0,
 		visibilityPenalty = 0.0,
@@ -607,10 +619,56 @@ FishingCatalog.BAITS_BY_ID = indexById(FishingCatalog.BAITS)
 FishingCatalog.BUCKETS_BY_ID = indexById(FishingCatalog.BUCKETS)
 FishingCatalog.FISH_BY_ID = indexById(FishingCatalog.FISH)
 
-function FishingCatalog.CheckRigStatus(rig: { [string]: any }?, baitInventory: { [string]: number }?): (boolean, { string }, { [string]: any })
+function FishingCatalog.GetItemSpec(category: string, itemId: string): any
+	if category == "rod" then
+		return FishingCatalog.RODS_BY_ID[itemId]
+	elseif category == "reel" then
+		return FishingCatalog.REELS_BY_ID[itemId]
+	elseif category == "line" then
+		return FishingCatalog.LINES_BY_ID[itemId]
+	elseif category == "hook" then
+		return FishingCatalog.HOOKS_BY_ID[itemId]
+	elseif category == "bait" then
+		return FishingCatalog.BAITS_BY_ID[itemId]
+	elseif category == "bucket" then
+		return FishingCatalog.BUCKETS_BY_ID[itemId]
+	end
+	return nil
+end
+
+function FishingCatalog.GetMaxDurability(category: string, itemId: string): number
+	local spec = FishingCatalog.GetItemSpec(category, itemId)
+	return (spec and tonumber(spec.maxDurability)) or 100
+end
+
+function FishingCatalog.GetDurabilityPct(category: string, itemId: string?, durabilityMap: { [string]: number }?): number
+	if not itemId then
+		return 0
+	end
+	local maxD = FishingCatalog.GetMaxDurability(category, itemId)
+	local cur = (durabilityMap and durabilityMap[itemId] ~= nil) and tonumber(durabilityMap[itemId]) or maxD
+	return math.clamp(math.round((cur / math.max(1, maxD)) * 100), 0, 100)
+end
+
+function FishingCatalog.GetRepairCost(category: string, itemId: string, currentDurability: number?): number
+	local spec = FishingCatalog.GetItemSpec(category, itemId)
+	if not spec then
+		return 0
+	end
+	local maxD = tonumber(spec.maxDurability) or 100
+	local cur = math.clamp(tonumber(currentDurability) or maxD, 0, maxD)
+	if cur >= maxD then
+		return 0
+	end
+	local missingFrac = (maxD - cur) / math.max(1, maxD)
+	return math.max(1, math.ceil((tonumber(spec.price) or 10) * 0.45 * missingFrac))
+end
+
+function FishingCatalog.CheckRigStatus(rig: { [string]: any }?, baitInventory: { [string]: number }?, durabilityMap: { [string]: number }?): (boolean, { string }, { [string]: any })
 	local missing = {}
 	local r = rig or {}
 	local inv = baitInventory or {}
+	local dur = durabilityMap or {}
 
 	local rod = r.rodId and FishingCatalog.RODS_BY_ID[r.rodId] or nil
 	local reel = r.reelId and FishingCatalog.REELS_BY_ID[r.reelId] or nil
@@ -619,14 +677,24 @@ function FishingCatalog.CheckRigStatus(rig: { [string]: any }?, baitInventory: {
 	local bait = r.baitId and FishingCatalog.BAITS_BY_ID[r.baitId] or nil
 	local baitQty = (bait and tonumber(inv[bait.id])) or 0
 
+	local rodDur = rod and ((dur[rod.id] ~= nil) and tonumber(dur[rod.id]) or (rod.maxDurability or 100)) or 0
+	local reelDur = reel and ((dur[reel.id] ~= nil) and tonumber(dur[reel.id]) or (reel.maxDurability or 100)) or 0
+	local lineDur = line and ((dur[line.id] ~= nil) and tonumber(dur[line.id]) or (line.maxDurability or 65)) or 0
+
 	if not rod then
 		table.insert(missing, "Tongkat Pancing")
+	elseif rodDur <= 0 then
+		table.insert(missing, "Tongkat Pancing (Rusak)")
 	end
 	if not reel then
 		table.insert(missing, "Reel")
+	elseif reelDur <= 0 then
+		table.insert(missing, "Reel (Rusak)")
 	end
 	if not line then
 		table.insert(missing, "Tali Pancing")
+	elseif lineDur <= 0 then
+		table.insert(missing, "Tali Pancing (Rusak)")
 	end
 	if not hook then
 		table.insert(missing, "Kail Pancing")
@@ -642,6 +710,9 @@ function FishingCatalog.CheckRigStatus(rig: { [string]: any }?, baitInventory: {
 		hook = hook,
 		bait = bait,
 		baitQty = baitQty,
+		rodDur = rodDur,
+		reelDur = reelDur,
+		lineDur = lineDur,
 	}
 end
 

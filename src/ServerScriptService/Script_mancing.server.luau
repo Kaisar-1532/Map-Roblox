@@ -74,6 +74,7 @@ local function createDefaultProfile()
 		ownedHooks = {},
 		ownedBuckets = { "bucket_pemula" },
 		baitInventory = {},
+		durability = {},
 		rig = {
 			rodId = nil,
 			reelId = nil,
@@ -106,6 +107,18 @@ local function reconcileProfile(raw: any)
 	end
 	if not raw.bucketId or not FishingCatalog.BUCKETS_BY_ID[raw.bucketId] then
 		raw.bucketId = "bucket_pemula"
+	end
+	if type(raw.durability) ~= "table" then
+		raw.durability = {}
+	end
+	for _, id in ipairs(raw.ownedRods) do
+		if raw.durability[id] == nil then raw.durability[id] = FishingCatalog.GetMaxDurability("rod", id) end
+	end
+	for _, id in ipairs(raw.ownedReels) do
+		if raw.durability[id] == nil then raw.durability[id] = FishingCatalog.GetMaxDurability("reel", id) end
+	end
+	for _, id in ipairs(raw.ownedLines) do
+		if raw.durability[id] == nil then raw.durability[id] = FishingCatalog.GetMaxDurability("line", id) end
 	end
 	return raw
 end
@@ -354,12 +367,42 @@ local function getBucketCapacity(profile: any): (any, number, number)
 	return bucketSpec, curW, maxW
 end
 
+
+local function ensureItemDurability(profile: any, category: string, itemId: string?): number
+	if not itemId then return 0 end
+	local maxD = FishingCatalog.GetMaxDurability(category, itemId)
+	if profile.durability[itemId] == nil then
+		profile.durability[itemId] = maxD
+	end
+	return math.clamp(tonumber(profile.durability[itemId]) or maxD, 0, maxD)
+end
+
+local function applyGearWear(profile: any, rodLoss: number, reelLoss: number, lineLoss: number): { string }
+	local newlyBroken = {}
+	local checks = {
+		{ cat = "rod", id = profile.rig.rodId, loss = rodLoss, label = "Tongkat Pancing" },
+		{ cat = "reel", id = profile.rig.reelId, loss = reelLoss, label = "Reel" },
+		{ cat = "line", id = profile.rig.lineId, loss = lineLoss, label = "Tali Pancing" },
+	}
+	for _, c in ipairs(checks) do
+		if c.id and c.loss > 0 then
+			local prev = ensureItemDurability(profile, c.cat, c.id)
+			local nxt = math.max(0, math.round((prev - c.loss) * 10) / 10)
+			profile.durability[c.id] = nxt
+			if prev > 0 and nxt <= 0 then
+				table.insert(newlyBroken, c.label)
+			end
+		end
+	end
+	return newlyBroken
+end
+
 local function pushProfile(player: Player, notice: string?, noticeType: string?, refreshTools: boolean?)
 	local profile = profiles[player.UserId]
 	if not profile then
 		return
 	end
-	local ready, missing = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory)
+	local ready, missing = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory, profile.durability)
 	local bucketSpec, curW, maxW = getBucketCapacity(profile)
 
 	player:SetAttribute("FishingRigReady", ready)
@@ -624,6 +667,7 @@ shopAction.OnServerEvent:Connect(function(player, action: string, categoryOrId: 
 		end
 		addCoins(player, -spec.price)
 		table.insert(listTarget, itemId)
+		profile.durability[itemId] = FishingCatalog.GetMaxDurability(category, itemId)
 		if not profile.rig[slotKey] then
 			profile.rig[slotKey] = itemId
 		end
@@ -660,6 +704,70 @@ shopAction.OnServerEvent:Connect(function(player, action: string, categoryOrId: 
 		addCoins(player, totalVal)
 		dirty[player.UserId] = true
 		pushProfile(player, "Menjual " .. count .. " ikan di Ember seharga +" .. totalVal .. " Sen!", "success", true)
+		return
+	end
+
+	if action == "RepairItem" then
+		local category = tostring(categoryOrId)
+		local itemId = tostring(itemIdMaybe)
+		if category ~= "rod" and category ~= "reel" and category ~= "line" then
+			return
+		end
+		local spec = FishingCatalog.GetItemSpec(category, itemId)
+		if not spec then return end
+		local maxD = tonumber(spec.maxDurability) or 100
+		local curD = ensureItemDurability(profile, category, itemId)
+		if curD >= maxD then
+			pushProfile(player, spec.name .. " masih dalam kondisi 100%.", "info", false)
+			return
+		end
+		local cost = FishingCatalog.GetRepairCost(category, itemId, curD)
+		local bal = getCoins(player)
+		if bal < cost then
+			pushProfile(player, "Koin tidak cukup untuk servis! Butuh " .. cost .. " Sen.", "error", false)
+			return
+		end
+		addCoins(player, -cost)
+		profile.durability[itemId] = maxD
+		dirty[player.UserId] = true
+		pushProfile(player, "Berhasil memperbaiki " .. spec.name .. " (-" .. cost .. " Sen)!", "success", true)
+		return
+	end
+
+	if action == "RepairAll" then
+		local totalCost = 0
+		local toRepair = {}
+		local groups = {
+			{ cat = "rod", list = profile.ownedRods },
+			{ cat = "reel", list = profile.ownedReels },
+			{ cat = "line", list = profile.ownedLines },
+		}
+		for _, g in ipairs(groups) do
+			for _, id in ipairs(g.list) do
+				local maxD = FishingCatalog.GetMaxDurability(g.cat, id)
+				local curD = ensureItemDurability(profile, g.cat, id)
+				if curD < maxD then
+					local c = FishingCatalog.GetRepairCost(g.cat, id, curD)
+					totalCost += c
+					table.insert(toRepair, { cat = g.cat, id = id, maxD = maxD })
+				end
+			end
+		end
+		if #toRepair == 0 then
+			pushProfile(player, "Semua peralatan masih 100% prima.", "info", false)
+			return
+		end
+		local bal = getCoins(player)
+		if bal < totalCost then
+			pushProfile(player, "Koin tidak cukup untuk servis semua! Butuh " .. totalCost .. " Sen.", "error", false)
+			return
+		end
+		addCoins(player, -totalCost)
+		for _, r in ipairs(toRepair) do
+			profile.durability[r.id] = r.maxD
+		end
+		dirty[player.UserId] = true
+		pushProfile(player, "Semua peralatan berhasil diservis (-" .. totalCost .. " Sen)!", "success", true)
 		return
 	end
 end)
@@ -701,25 +809,33 @@ rigAction.OnServerEvent:Connect(function(player, action: string, slot: any, item
 		end
 
 		dirty[player.UserId] = true
-		local ready = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory)
+		local ready = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory, profile.durability)
 		pushProfile(player, if ready then "Joran lengkap dirakit! Equip '🎣 Joran Pancing' untuk memancing." else "Komponen pancing diperbarui.", if ready then "success" else "info", true)
 	elseif action == "AutoEquipBest" then
-		local function bestOwned(catalogList: { any }, ownedList: { string })
-			local bestId, bestTier = nil, -1
+		local function bestOwned(catalogList: { any }, ownedList: { string }, checkDurCat: string?)
+			local bestHealthyId, bestHealthyTier = nil, -1
+			local bestAnyId, bestAnyTier = nil, -1
 			for _, id in ipairs(ownedList) do
 				for _, spec in ipairs(catalogList) do
-					if spec.id == id and spec.tier > bestTier then
-						bestId = id
-						bestTier = spec.tier
+					if spec.id == id then
+						local dur = checkDurCat and ensureItemDurability(profile, checkDurCat, id) or 100
+						if dur > 0 and spec.tier > bestHealthyTier then
+							bestHealthyId = id
+							bestHealthyTier = spec.tier
+						end
+						if spec.tier > bestAnyTier then
+							bestAnyId = id
+							bestAnyTier = spec.tier
+						end
 					end
 				end
 			end
-			return bestId
+			return bestHealthyId or bestAnyId
 		end
-		profile.rig.rodId = bestOwned(FishingCatalog.RODS, profile.ownedRods)
-		profile.rig.reelId = bestOwned(FishingCatalog.REELS, profile.ownedReels)
-		profile.rig.lineId = bestOwned(FishingCatalog.LINES, profile.ownedLines)
-		profile.rig.hookId = bestOwned(FishingCatalog.HOOKS, profile.ownedHooks)
+		profile.rig.rodId = bestOwned(FishingCatalog.RODS, profile.ownedRods, "rod")
+		profile.rig.reelId = bestOwned(FishingCatalog.REELS, profile.ownedReels, "reel")
+		profile.rig.lineId = bestOwned(FishingCatalog.LINES, profile.ownedLines, "line")
+		profile.rig.hookId = bestOwned(FishingCatalog.HOOKS, profile.ownedHooks, nil)
 		for _, b in ipairs(FishingCatalog.BAITS) do
 			if (tonumber(profile.baitInventory[b.id]) or 0) > 0 then
 				profile.rig.baitId = b.id
@@ -727,7 +843,7 @@ rigAction.OnServerEvent:Connect(function(player, action: string, slot: any, item
 			end
 		end
 		dirty[player.UserId] = true
-		local ready, missing = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory)
+		local ready, missing = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory, profile.durability)
 		if ready then
 			pushProfile(player, "Joran terbaik dirakit! Equip '🎣 Joran Pancing' di hotbar.", "success", true)
 		else
@@ -744,7 +860,7 @@ fishingAction.OnServerEvent:Connect(function(player, action: string, payload: an
 	end
 
 	if action == "Cast" then
-		local ready, missing, parts = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory)
+		local ready, missing, parts = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory, profile.durability)
 		if not ready then
 			fishingAction:FireClient(player, "CastRejected", {
 				missing = missing,
@@ -766,12 +882,14 @@ fishingAction.OnServerEvent:Connect(function(player, action: string, payload: an
 		local baitSpeed = (parts.bait and parts.bait.biteSpeedMultiplier) or 1.0
 		local biteDelay = math.clamp((math.random(42, 105) / 10) / (baitSpeed * (weatherCfg.biteMultiplier or 1)), 2.2, 10.5)
 
+		applyGearWear(profile, 0.5, 0.3, 0.7)
 		activeCasts[player.UserId] = {
 			distanceM = dist,
 			weatherId = weatherId,
 			fishSpec = fishSpec,
 			weightKg = weightKg,
 			value = value,
+			wearApplied = false,
 		}
 
 		fishingAction:FireClient(player, "CastAccepted", {
@@ -800,12 +918,38 @@ fishingAction.OnServerEvent:Connect(function(player, action: string, payload: an
 
 		local outcome = payload and payload.outcome
 		if outcome ~= "caught" then
+			local broken = {}
+			if not cast.wearApplied then
+				cast.wearApplied = true
+				if outcome == "snapped" then
+					broken = applyGearWear(profile, 3.5, 3.0, 26.0)
+				else
+					broken = applyGearWear(profile, 1.2, 1.0, 2.0)
+				end
+				dirty[player.UserId] = true
+			end
 			activeCasts[player.UserId] = nil
 			local reason = tostring(payload and payload.reason or "Ikan terlepas.")
-			-- Refresh tools kalau umpan baru habis pada lemparan ini
-			local ready = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory)
+			if #broken > 0 then
+				reason = reason .. " 💥 " .. table.concat(broken, ", ") .. " rusak (0%)! Servis di Toko."
+			end
+			local ready = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory, profile.durability)
 			pushProfile(player, reason, "error", not ready)
 			return
+		end
+		if not cast.wearApplied then
+			cast.wearApplied = true
+			local peakTension = math.clamp(tonumber(payload and payload.peakTension) or 45, 0, 100)
+			local stress = 1 + (peakTension / 100) * 1.35
+			local wKg = tonumber(cast.weightKg) or 1.0
+			local broken = applyGearWear(
+				profile,
+				(0.8 + wKg * 0.32) * stress,
+				(0.8 + wKg * 0.35) * stress,
+				(1.1 + wKg * 0.45) * stress
+			)
+			cast.brokenDuringCatch = broken
+			dirty[player.UserId] = true
 		end
 
 		local fishSpec = cast.fishSpec
@@ -837,11 +981,12 @@ fishingAction.OnServerEvent:Connect(function(player, action: string, payload: an
 			bestWeightKg = isNewRecord and weightKg or prevRec.bestWeightKg,
 		}
 
-		local readyAfter = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory)
+		local readyAfter = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory, profile.durability)
+		local brokenNote = (cast.brokenDuringCatch and #cast.brokenDuringCatch > 0) and (" ⚠️ " .. table.concat(cast.brokenDuringCatch, ", ") .. " rusak (0%)! Servis di Toko.") or ""
 
 		if mode == "release" then
 			dirty[player.UserId] = true
-			pushProfile(player, fishSpec.name .. " dilepaskan kembali ke danau.", "info", not readyAfter)
+			pushProfile(player, fishSpec.name .. " dilepaskan kembali ke danau." .. brokenNote, #brokenNote > 0 and "error" or "info", not readyAfter)
 		elseif mode == "hold" then
 			local entry = {
 				id = fishSpec.id,
@@ -856,7 +1001,7 @@ fishingAction.OnServerEvent:Connect(function(player, action: string, payload: an
 			end
 			dirty[player.UserId] = true
 			giveHoldableFishTool(player, entry)
-			pushProfile(player, string.format("Memegang %s (%.2f kg)!", fishSpec.name, weightKg), "success", true)
+			pushProfile(player, string.format("Memegang %s (%.2f kg)!%s", fishSpec.name, weightKg, brokenNote), "success", true)
 		else
 			-- mode == "keep"
 			table.insert(profile.keepnet, {
@@ -869,16 +1014,16 @@ fishingAction.OnServerEvent:Connect(function(player, action: string, payload: an
 			})
 			dirty[player.UserId] = true
 			local tag = isNewSpecies and " [SPESIES BARU!]" or (isNewRecord and " [REKOR!]" or "")
-			pushProfile(player, string.format("%s (%.2f kg) masuk ke Ember!%s", fishSpec.name, weightKg, tag), "success", true)
+			pushProfile(player, string.format("%s (%.2f kg) masuk ke Ember!%s%s", fishSpec.name, weightKg, tag, brokenNote), #brokenNote > 0 and "error" or "success", true)
 		end
 		return
 	end
 
 	if action == "CancelCast" then
 		activeCasts[player.UserId] = nil
-		local ready = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory)
+		local ready = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory, profile.durability)
 		if not ready then
-			pushProfile(player, "Umpan habis! Beli lagi di Toko Pancing.", "error", true)
+			pushProfile(player, "Peralatan rusak atau umpan habis! Periksa di Toko Pancing.", "error", true)
 		end
 	end
 end)

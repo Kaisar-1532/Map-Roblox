@@ -68,6 +68,7 @@ local fightData = {
 	mood = "Menarik",
 	moodTimer = 2.0,
 	biteDeadline = 0,
+	peakTension = 0,
 }
 
 -- ===== SFX MEMANCING =====
@@ -204,7 +205,7 @@ end
 -- ===== PANEL STATUS KIRI ATAS (DI BAWAH FPS BAR, TIDAK MENUTUPI HOTBAR / TOMBOL HP) =====
 local topLeftCard = Instance.new("Frame")
 topLeftCard.Position = UDim2.new(0, 14, 0, 88)
-topLeftCard.Size = UDim2.new(0, 234, 0, 74)
+topLeftCard.Size = UDim2.new(0, 242, 0, 96)
 topLeftCard.BackgroundColor3 = Color3.fromRGB(14, 20, 28)
 topLeftCard.BackgroundTransparency = 0.14
 topLeftCard.Parent = gui
@@ -244,6 +245,17 @@ btnIkan.TextSize = 11
 btnIkan.Text = "📖 Ikan"
 btnIkan.Parent = topLeftCard
 addCorner(btnIkan, 7)
+
+local durStatusLbl = Instance.new("TextLabel")
+durStatusLbl.Position = UDim2.new(0, 6, 0, 72)
+durStatusLbl.Size = UDim2.new(1, -12, 0, 18)
+durStatusLbl.BackgroundColor3 = Color3.fromRGB(22, 30, 42)
+durStatusLbl.TextColor3 = Color3.fromRGB(185, 215, 238)
+durStatusLbl.Font = Enum.Font.GothamBold
+durStatusLbl.TextSize = 10
+durStatusLbl.Text = "Ketahanan: Joran -% • Reel -% • Tali -%"
+durStatusLbl.Parent = topLeftCard
+addCorner(durStatusLbl, 5)
 
 -- Panduan Beam menuju Pondok Toko Pancing saat tombol status diklik
 local guideBeam: Beam? = nil
@@ -655,6 +667,41 @@ local function hasOwned(list: { string }?, id: string): boolean
 	return false
 end
 
+
+local function getDurInfo(cat: string, itemId: string?): (number, number, number)
+	if not itemId or not currentProfile or not currentProfile.durability then
+		local maxD = itemId and FishingCatalog.GetMaxDurability(cat, itemId) or 100
+		return maxD, maxD, 100
+	end
+	local maxD = FishingCatalog.GetMaxDurability(cat, itemId)
+	local cur = currentProfile.durability[itemId]
+	if cur == nil then
+		cur = maxD
+	end
+	cur = math.clamp(tonumber(cur) or maxD, 0, maxD)
+	local pct = math.clamp(math.round((cur / math.max(1, maxD)) * 100), 0, 100)
+	return cur, maxD, pct
+end
+
+local function computeTotalRepairCost(): number
+	if not currentProfile then return 0 end
+	local total = 0
+	local groups = {
+		{ cat = "rod", list = currentProfile.ownedRods },
+		{ cat = "reel", list = currentProfile.ownedReels },
+		{ cat = "line", list = currentProfile.ownedLines },
+	}
+	for _, g in ipairs(groups) do
+		for _, id in ipairs(g.list or {}) do
+			local cur, maxD = getDurInfo(g.cat, id)
+			if cur < maxD then
+				total += FishingCatalog.GetRepairCost(g.cat, id, cur)
+			end
+		end
+	end
+	return total
+end
+
 local function renderModalContent()
 	modalCoins.Text = "💰 " .. tostring(currentCoins) .. " Sen"
 	clearChildren(subBar)
@@ -770,10 +817,46 @@ local function renderModalContent()
 			desc.ZIndex = 23
 			desc.Parent = row
 
+			local hasDurCat = (activeShopTab == "rod" or activeShopTab == "reel" or activeShopTab == "line")
+			local ownedItem = hasDurCat and hasOwned(ownedList, item.id) or false
+			local curD, maxD, durPct = getDurInfo(activeShopTab, item.id)
+			local repairCost = ownedItem and FishingCatalog.GetRepairCost(activeShopTab, item.id, curD) or 0
+
+			if ownedItem then
+				title.Size = UDim2.new(1, -210, 0, 20)
+				desc.Size = UDim2.new(1, -210, 0, 38)
+				local durTag = (durPct <= 0) and " [💥 RUSAK 0%]" or (" [Ketahanan: " .. tostring(durPct) .. "%]")
+				title.Text = item.name .. durTag .. "  [" .. statText .. "]"
+				if durPct <= 0 then
+					title.TextColor3 = Color3.fromRGB(255, 115, 115)
+				elseif durPct < 30 then
+					title.TextColor3 = Color3.fromRGB(255, 200, 105)
+				end
+			end
+
+			if ownedItem and repairCost > 0 then
+				local repBtn = Instance.new("TextButton")
+				repBtn.AnchorPoint = Vector2.new(1, 0.5)
+				repBtn.Position = UDim2.new(1, -124, 0.5, 0)
+				repBtn.Size = UDim2.new(0, 80, 0, 40)
+				repBtn.BackgroundColor3 = (durPct <= 0) and Color3.fromRGB(196, 66, 54) or Color3.fromRGB(178, 122, 34)
+				repBtn.TextColor3 = Color3.new(1, 1, 1)
+				repBtn.Font = Enum.Font.GothamBold
+				repBtn.TextSize = 10
+				repBtn.TextWrapped = true
+				repBtn.Text = string.format("🔧 Servis\n(%d Sen)", repairCost)
+				repBtn.ZIndex = 23
+				repBtn.Parent = row
+				addCorner(repBtn, 8)
+				repBtn.Activated:Connect(function()
+					shopAction:FireServer("RepairItem", activeShopTab, item.id)
+				end)
+			end
+
 			local actBtn = Instance.new("TextButton")
 			actBtn.AnchorPoint = Vector2.new(1, 0.5)
 			actBtn.Position = UDim2.new(1, -10, 0.5, 0)
-			actBtn.Size = UDim2.new(0, 124, 0, 40)
+			actBtn.Size = UDim2.new(0, (ownedItem and repairCost > 0) and 108 or 124, 0, 40)
 			actBtn.TextColor3 = Color3.new(1, 1, 1)
 			actBtn.Font = Enum.Font.GothamBold
 			actBtn.TextSize = 12
@@ -790,8 +873,13 @@ local function renderModalContent()
 			else
 				local owned = hasOwned(ownedList, item.id)
 				if owned and equippedId == item.id then
-					actBtn.BackgroundColor3 = Color3.fromRGB(54, 72, 92)
-					actBtn.Text = "✅ Dipakai"
+					if hasDurCat and durPct <= 0 then
+						actBtn.BackgroundColor3 = Color3.fromRGB(132, 46, 46)
+						actBtn.Text = "💥 Rusak (0%)"
+					else
+						actBtn.BackgroundColor3 = Color3.fromRGB(54, 72, 92)
+						actBtn.Text = "✅ Dipakai"
+					end
 				elseif owned then
 					actBtn.BackgroundColor3 = Color3.fromRGB(52, 122, 178)
 					actBtn.Text = activeShopTab == "bucket" and "Pakai Ember" or "Pasang"
@@ -814,8 +902,9 @@ local function renderModalContent()
 
 	elseif activeModalKind == "mancing_rakit" then
 		modalTitle.Text = "🔧 Meja Rakit Joran (5 Komponen Wajib)"
+		local totalRep = computeTotalRepairCost()
 		local banner = Instance.new("TextLabel")
-		banner.Size = UDim2.new(0.66, 0, 1, 0)
+		banner.Size = UDim2.new(totalRep > 0 and 0.44 or 0.66, 0, 1, 0)
 		banner.BackgroundColor3 = isRigReady and Color3.fromRGB(32, 96, 66) or Color3.fromRGB(118, 56, 42)
 		banner.TextColor3 = Color3.new(1, 1, 1)
 		banner.Font = Enum.Font.GothamBold
@@ -826,10 +915,29 @@ local function renderModalContent()
 		banner.Parent = subBar
 		addCorner(banner, 7)
 
+		if totalRep > 0 then
+			local repAllBtn = Instance.new("TextButton")
+			repAllBtn.AnchorPoint = Vector2.new(1, 0)
+			repAllBtn.Position = UDim2.new(0.73, 0, 0, 0)
+			repAllBtn.Size = UDim2.new(0.27, 0, 1, 0)
+			repAllBtn.BackgroundColor3 = Color3.fromRGB(192, 98, 38)
+			repAllBtn.TextColor3 = Color3.new(1, 1, 1)
+			repAllBtn.Font = Enum.Font.GothamBold
+			repAllBtn.TextSize = 10
+			repAllBtn.TextWrapped = true
+			repAllBtn.Text = string.format("🛠️ Servis Semua (%d)", totalRep)
+			repAllBtn.ZIndex = 22
+			repAllBtn.Parent = subBar
+			addCorner(repAllBtn, 7)
+			repAllBtn.Activated:Connect(function()
+				shopAction:FireServer("RepairAll")
+			end)
+		end
+
 		local autoBtn = Instance.new("TextButton")
 		autoBtn.AnchorPoint = Vector2.new(1, 0)
 		autoBtn.Position = UDim2.new(1, 0, 0, 0)
-		autoBtn.Size = UDim2.new(0.32, 0, 1, 0)
+		autoBtn.Size = UDim2.new(totalRep > 0 and 0.25 or 0.32, 0, 1, 0)
 		autoBtn.BackgroundColor3 = Color3.fromRGB(50, 134, 184)
 		autoBtn.TextColor3 = Color3.new(1, 1, 1)
 		autoBtn.Font = Enum.Font.GothamBold
@@ -860,17 +968,21 @@ local function renderModalContent()
 
 			local equippedSpec = sl.curId and sl.map[sl.curId] or nil
 			local baitQty = (sl.key == "bait" and sl.curId) and (tonumber(currentProfile.baitInventory[sl.curId]) or 0) or 0
-			local okSlot = (equippedSpec ~= nil) and (sl.key ~= "bait" or baitQty > 0)
+			local hasDur = (sl.key == "rod" or sl.key == "reel" or sl.key == "line")
+			local _, _, slotDurPct = getDurInfo(sl.key, sl.curId)
+			local isBroken = (equippedSpec ~= nil) and hasDur and (slotDurPct <= 0)
+			local okSlot = (equippedSpec ~= nil) and (sl.key ~= "bait" or baitQty > 0) and (not isBroken)
 
 			local lbl = Instance.new("TextLabel")
 			lbl.Position = UDim2.new(0, 12, 0, 8)
 			lbl.Size = UDim2.new(1, -152, 0, 20)
 			lbl.BackgroundTransparency = 1
-			lbl.TextColor3 = okSlot and Color3.fromRGB(130, 240, 175) or Color3.fromRGB(255, 170, 140)
+			lbl.TextColor3 = isBroken and Color3.fromRGB(255, 110, 110) or (okSlot and Color3.fromRGB(130, 240, 175) or Color3.fromRGB(255, 170, 140))
 			lbl.Font = Enum.Font.GothamBlack
 			lbl.TextSize = 13
 			lbl.TextXAlignment = Enum.TextXAlignment.Left
-			lbl.Text = sl.label .. (okSlot and " — TERPASANG" or " — KOSONG")
+			local durSuffix = (equippedSpec and hasDur) and string.format(" (Ketahanan %d%%)", slotDurPct) or ""
+			lbl.Text = sl.label .. (isBroken and " — 💥 RUSAK (0%)" or ((okSlot and " — TERPASANG" or " — KOSONG") .. durSuffix))
 			lbl.ZIndex = 23
 			lbl.Parent = card
 
@@ -1432,6 +1544,26 @@ local function updateActionVisibility()
 
 	btnEmber.Text = string.format("🪣 %.1f / %.0f kg", bucketWeightKg, bucketMaxKg)
 
+	if currentProfile and currentProfile.rig then
+		local r = currentProfile.rig
+		local _, _, rodPct = getDurInfo("rod", r.rodId)
+		local _, _, reelPct = getDurInfo("reel", r.reelId)
+		local _, _, linePct = getDurInfo("line", r.lineId)
+		local rodStr = r.rodId and (rodPct .. "%") or "-"
+		local reelStr = r.reelId and (reelPct .. "%") or "-"
+		local lineStr = r.lineId and (linePct .. "%") or "-"
+		durStatusLbl.Text = string.format("Ketahanan: Joran %s • Reel %s • Tali %s", rodStr, reelStr, lineStr)
+		local anyBroken = (r.rodId and rodPct <= 0) or (r.reelId and reelPct <= 0) or (r.lineId and linePct <= 0)
+		local anyLow = (r.rodId and rodPct < 30) or (r.reelId and reelPct < 30) or (r.lineId and linePct < 30)
+		if anyBroken then
+			durStatusLbl.TextColor3 = Color3.fromRGB(255, 120, 120)
+		elseif anyLow then
+			durStatusLbl.TextColor3 = Color3.fromRGB(255, 205, 110)
+		else
+			durStatusLbl.TextColor3 = Color3.fromRGB(185, 220, 240)
+		end
+	end
+
 	if fishState == "idle" then
 		mainActionBtn.BackgroundColor3 = Color3.fromRGB(26, 132, 162)
 		mainActionBtn.Text = "🎣 TAHAN [F] / KLIK LEMPAR"
@@ -1527,6 +1659,7 @@ local function startFightWithPendingFish()
 	fightData.maxStamina = fightData.stamina
 	fightData.mood = "Menarik"
 	fightData.moodTimer = 2.2
+	fightData.peakTension = 22
 
 	spawnFightingFish3D(pendingFish)
 	if splashEmitter then splashEmitter:Emit(24) end
@@ -1595,21 +1728,21 @@ UserInputService.InputEnded:Connect(function(input)
 end)
 
 btnCatchKeep.Activated:Connect(function()
-	fishingAction:FireServer("ResolveCatch", { outcome = "caught", mode = "keep" })
+	fishingAction:FireServer("ResolveCatch", { outcome = "caught", mode = "keep", peakTension = fightData.peakTension })
 	catchModal.Visible = false
 	pendingFish = nil
 	resetToIdle()
 end)
 
 btnCatchHold.Activated:Connect(function()
-	fishingAction:FireServer("ResolveCatch", { outcome = "caught", mode = "hold" })
+	fishingAction:FireServer("ResolveCatch", { outcome = "caught", mode = "hold", peakTension = fightData.peakTension })
 	catchModal.Visible = false
 	pendingFish = nil
 	resetToIdle()
 end)
 
 btnCatchRelease.Activated:Connect(function()
-	fishingAction:FireServer("ResolveCatch", { outcome = "caught", mode = "release" })
+	fishingAction:FireServer("ResolveCatch", { outcome = "caught", mode = "release", peakTension = fightData.peakTension })
 	catchModal.Visible = false
 	pendingFish = nil
 	resetToIdle()
@@ -1765,9 +1898,13 @@ RunService.RenderStepped:Connect(function(dt)
 		local reelSpec = FishingCatalog.REELS_BY_ID[currentProfile.rig.reelId]
 		local lineSpec = FishingCatalog.LINES_BY_ID[currentProfile.rig.lineId]
 
-		local lineBreakKg = (lineSpec and lineSpec.breakStrengthKg) or 4.0
+		local _, _, reelDurPct = getDurInfo("reel", currentProfile.rig.reelId)
+		local _, _, lineDurPct = getDurInfo("line", currentProfile.rig.lineId)
+		local lineWearFactor = (lineDurPct < 30) and (0.72 + 0.28 * (lineDurPct / 30)) or 1.0
+		local reelWearFactor = (reelDurPct < 30) and (0.75 + 0.25 * (reelDurPct / 30)) or 1.0
+		local lineBreakKg = ((lineSpec and lineSpec.breakStrengthKg) or 4.0) * lineWearFactor
 		local reelMaxDragKg = (reelSpec and reelSpec.maxDragKg) or 4.5
-		local reelSpeed = (reelSpec and reelSpec.retrieveSpeed) or 1.0
+		local reelSpeed = ((reelSpec and reelSpec.retrieveSpeed) or 1.0) * reelWearFactor
 		local fishForceKg = tonumber(pendingFish.fightStrength) or 3.0
 
 		fightData.moodTimer -= dt
@@ -1794,6 +1931,7 @@ RunService.RenderStepped:Connect(function(dt)
 
 		local targetTension = math.clamp((activePullKg / lineBreakKg) * 95, 4, 115)
 		fightData.tension += (targetTension - fightData.tension) * math.min(1, dt * 4.5)
+		fightData.peakTension = math.max(fightData.peakTension, fightData.tension)
 		fightData.rodLoad = math.clamp(fightData.tension * 0.92, 0, 100)
 
 		if isHoldingAction then
