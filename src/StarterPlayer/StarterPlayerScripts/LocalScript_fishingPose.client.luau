@@ -1,149 +1,100 @@
 --!strict
--- LocalScript: StarterPlayerScripts > LocalScript_fishingPose
--- Procedural animation overlay for both R6 and R15. Uses Motor6D.Transform so the
--- default Animate tracks remain active and the pose blends with the avatar's rig.
+-- Fishing posture overlay. Applies only during actual fishing actions; outside
+-- those states it leaves Animate/Animator Motor6D transforms completely alone.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-
 local player = Players.LocalPlayer
 local character: Model? = nil
-local rigMotors: { [string]: Motor6D } = {}
-local pose = "none"
-local elapsed = 0
-local blend = 0
+local motors: { [string]: Motor6D } = {}
+local phase = 0
 
 local function findMotor(model: Model, names: { string }): Motor6D?
 	for _, name in ipairs(names) do
 		local found = model:FindFirstChild(name, true)
-		if found and found:IsA("Motor6D") then
-			return found
-		end
+		if found and found:IsA("Motor6D") then return found end
 	end
 	return nil
 end
 
-local function bindCharacter(model: Model)
+local function bind(model: Model)
 	character = model
-	rigMotors = {}
+	motors = {}
 	local humanoid = model:WaitForChild("Humanoid", 8)
-	if not humanoid or not humanoid:IsA("Humanoid") then
-		return
-	end
-
+	if not humanoid or not humanoid:IsA("Humanoid") then return end
 	if humanoid.RigType == Enum.HumanoidRigType.R15 then
-		rigMotors.RightShoulder = findMotor(model, { "RightShoulder" })
-		rigMotors.LeftShoulder = findMotor(model, { "LeftShoulder" })
-		rigMotors.RightElbow = findMotor(model, { "RightElbow" })
-		rigMotors.LeftElbow = findMotor(model, { "LeftElbow" })
-		rigMotors.Waist = findMotor(model, { "Waist" })
+		motors.RightShoulder = findMotor(model, { "RightShoulder" })
+		motors.LeftShoulder = findMotor(model, { "LeftShoulder" })
+		motors.RightElbow = findMotor(model, { "RightElbow" })
+		motors.LeftElbow = findMotor(model, { "LeftElbow" })
+		motors.Waist = findMotor(model, { "Waist" })
 	else
-		rigMotors.RightShoulder = findMotor(model, { "Right Shoulder" })
-		rigMotors.LeftShoulder = findMotor(model, { "Left Shoulder" })
+		motors.RightShoulder = findMotor(model, { "Right Shoulder" })
+		motors.LeftShoulder = findMotor(model, { "Left Shoulder" })
 	end
 end
 
-local function getRod(): Tool?
+local function getActiveFishingState(): string
 	local model = character
-	if not model then
-		return nil
-	end
+	if not model then return "none" end
+	local hasRod = false
 	for _, item in ipairs(model:GetChildren()) do
-		if item:IsA("Tool") and item:GetAttribute("IsFishingRodTool") == true then
-			return item
+		if item:IsA("Tool") and item:GetAttribute("IsFishingRodTool") then hasRod = true break end
+	end
+	if not hasRod then return "none" end
+	local playerGui = player:FindFirstChildOfClass("PlayerGui")
+	local fishingGui = playerGui and playerGui:FindFirstChild("FishingGui")
+	if not fishingGui then return "none" end
+	for _, item in ipairs(fishingGui:GetDescendants()) do
+		if item:IsA("TextButton") then
+			local text = string.upper(item.Text)
+			if string.find(text, "LEPASKAN UNTUK LEMPAR", 1, true) then return "charging" end
+			if string.find(text, "IKAN MENYAMBAR", 1, true) then return "bite" end
+			if string.find(text, "KLIK GULUNG", 1, true) then return "fighting" end
+			if string.find(text, "MENUNGGU GIGITAN", 1, true) then return "waiting" end
 		end
 	end
-	return nil
+	-- Holding the rod by itself is not a fishing action: do not modify idle pose.
+	return "none"
 end
 
--- The existing fishing HUD exposes the active action in its button copy. Reading
--- it keeps this overlay synchronized with charge, cast, bite and reeling states.
-local function getFishingPose(): string
-	if not getRod() then
-		return "none"
-	end
-	local gui = player:FindFirstChildOfClass("PlayerGui")	
-	local fishingGui = gui and gui:FindFirstChild("FishingGui")
-	if fishingGui then
-		for _, item in ipairs(fishingGui:GetDescendants()) do
-			if item:IsA("TextButton") then
-				local text = string.upper(item.Text)
-				if string.find(text, "LEPASKAN UNTUK LEMPAR", 1, true) then
-					return "charging"
-				elseif string.find(text, "IKAN MENYAMBAR", 1, true) then
-					return "bite"
-				elseif string.find(text, "KLIK GULUNG", 1, true) then
-					return "fighting"
-				elseif string.find(text, "MENUNGGU GIGITAN", 1, true) then
-					return "waiting"
-				end
-			end
-		end
-	end
-	return "hold"
-end
-
-local function getTarget(motorName: string, state: string, t: number): CFrame
-	local right = string.sub(motorName, 1, 5) == "Right"
+local function offsetFor(name: string, state: string, t: number): CFrame
+	local right = string.sub(name, 1, 5) == "Right"
 	local side = right and 1 or -1
-	local tug = math.sin(t * 3.2)
-
-	if motorName == "Waist" then
-		if state == "fighting" then
-			return CFrame.Angles(math.rad(-4), math.rad(tug * 3), math.rad(-tug * 2))
-		elseif state == "casting" then
-			return CFrame.Angles(math.rad(5), math.rad(-5), math.rad(3))
-		end
+	local tug = math.sin(t * 2.2)
+	if name == "Waist" then
+		if state == "fighting" then return CFrame.Angles(math.rad(-1.5), math.rad(tug * 1.1), math.rad(-tug * 0.7)) end
 		return CFrame.new()
 	end
-
-	if string.find(motorName, "Shoulder", 1, true) then
-		if state == "charging" then
-			return CFrame.Angles(math.rad(-48), math.rad(side * 7), math.rad(side * 12))
-		elseif state == "casting" then
-			return CFrame.Angles(math.rad(-70), math.rad(side * 9), math.rad(side * 8))
-		elseif state == "bite" then
-			return CFrame.Angles(math.rad(-62), math.rad(side * 5), math.rad(side * 9))
-		elseif state == "fighting" then
-			return CFrame.Angles(math.rad(-52 - tug * 5), math.rad(side * 7), math.rad(side * (10 + tug * 2)))
-		elseif state == "waiting" then
-			return CFrame.Angles(math.rad(-40), math.rad(side * 6), math.rad(side * 10))
-		end
-		-- A relaxed two-handed grip, with the supporting arm slightly forward.
-		return CFrame.Angles(math.rad(right and -43 or -49), math.rad(side * 5), math.rad(side * 11))
+	if string.find(name, "Shoulder", 1, true) then
+		if state == "charging" then return CFrame.Angles(math.rad(-12), math.rad(side * 2), math.rad(side * 3)) end
+		if state == "bite" then return CFrame.Angles(math.rad(-15), math.rad(side * 1), math.rad(side * 2)) end
+		if state == "fighting" then return CFrame.Angles(math.rad(-10 - tug * 1.5), math.rad(side * 1.5), math.rad(side * 2.5)) end
+		if state == "waiting" then return CFrame.Angles(math.rad(-8), math.rad(side * 1.5), math.rad(side * 2)) end
 	end
-
-	if string.find(motorName, "Elbow", 1, true) then
-		if state == "casting" then
-			return CFrame.Angles(math.rad(-24), 0, math.rad(side * 3))
-		elseif state == "fighting" then
-			return CFrame.Angles(math.rad(-55 - math.max(0, tug) * 9), 0, math.rad(side * 2))
-		end
-		return CFrame.Angles(math.rad(right and -38 or -48), 0, math.rad(side * 2))
+	if string.find(name, "Elbow", 1, true) then
+		if state == "fighting" then return CFrame.Angles(math.rad(-7 - math.max(0, tug) * 3), 0, 0) end
+		if state == "charging" or state == "bite" or state == "waiting" then return CFrame.Angles(math.rad(-6), 0, 0) end
 	end
-
 	return CFrame.new()
 end
 
-player.CharacterAdded:Connect(bindCharacter)
-if player.Character then
-	task.spawn(bindCharacter, player.Character)
-end
+player.CharacterAdded:Connect(bind)
+if player.Character then task.spawn(bind, player.Character) end
 
 RunService.PreSimulation:Connect(function(dt)
 	dt = math.min(dt, 0.05)
-	elapsed += dt
-	local newPose = getFishingPose()
-	if newPose ~= pose then
-		pose = newPose
+	local state = getActiveFishingState()
+	if state == "none" then
+		-- Do not write Motor6D.Transform while idle; Animator owns all normal poses.
+		return
 	end
-	local targetBlend = pose == "none" and 0 or 1
-	blend += (targetBlend - blend) * (1 - math.exp(-dt * 9))
-
-	for name, motor in pairs(rigMotors) do
+	phase += dt
+	for name, motor in pairs(motors) do
 		if motor.Parent then
-			local target = getTarget(name, pose, elapsed)
-			motor.Transform = CFrame.new():Lerp(target, blend)
+			-- Animator has evaluated its normal animation for this frame; this tiny
+			-- additive correction is limited to the active fishing state only.
+			motor.Transform = motor.Transform * offsetFor(name, state, phase)
 		end
 	end
 end)
