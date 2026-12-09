@@ -1,36 +1,31 @@
 --!strict
--- LocalScript: taruh di StarterPlayer > StarterPlayerScripts > LocalScript_mancing
--- Sistem Memancing Lengkap gaya Fishing Planet untuk Danau Berkabut:
---  1) GUI Toko Peralatan, Meja Rakit 5 Komponen (wajib lengkap sebelum lempar), Keramba, Jenis Ikan
---  2) Mekanik Lempar (Power Bar), Gigitan, Tarik & Rem Reel (Drag), Tegangan Tali & Beban Joran
---  3) Model 3D Tongkat + Reel + Tali Beam + Pelampung + Ikan berenang & berontak + Lenturan Joran
---  4) Suara air danau dinamis, efek hujan/badai petir, cipratan, reel klik, dan lagu hasil tangkapan
+-- LocalScript: StarterPlayer > StarterPlayerScripts > LocalScript_mancing
+-- Sistem Memancing gaya Fishing Planet yang terintegrasi penuh dengan Suasana & Toko Pancing:
+--  1) HUD rapi anti-tabrakan dengan Hotbar & tombol HP (Kontrol lempar/reel hanya muncul saat memegang Joran)
+--  2) Toko Peralatan (termasuk upgrade Ember), Meja Rakit 5 Komponen, & Meja Jual Ikan hanya terbuka di Pondok Toko Pancing
+--  3) Inventory Ember Ikan dengan kapasitas berat maksimal (kg) + Tool 3D Ember & Ikan bisa dipegang (skala sesuai kg)
+--  4) Model Ikan 3D detail (FishModelBuilder) berenang/berontak + Animasi karakter R6/R15 lengkap saat memancing
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
-local CollectionService = game:GetService("CollectionService")
-local Lighting = game:GetService("Lighting")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
 local FishingCatalog = require(ReplicatedStorage:WaitForChild("FishingCatalog", 20))
+local FishModelBuilder = require(ReplicatedStorage:WaitForChild("FishModelBuilder", 20))
+
 local remotes = ReplicatedStorage:WaitForChild("FishingRemotes", 20)
 local shopAction = remotes:WaitForChild("ShopAction") :: RemoteEvent
 local rigAction = remotes:WaitForChild("RigAction") :: RemoteEvent
 local fishingAction = remotes:WaitForChild("FishingAction") :: RemoteEvent
 local stateSync = remotes:WaitForChild("StateSync") :: RemoteEvent
 
-local cuacaFolder = ReplicatedStorage:WaitForChild("CuacaMancing", 20)
-local cuacaValue = cuacaFolder:WaitForChild("Cuaca") :: StringValue
-local autoCycleValue = cuacaFolder:WaitForChild("AutoCycle") :: BoolValue
-local setWeatherEvent = cuacaFolder:WaitForChild("SetWeather") :: RemoteEvent
+local TOKO_POS = Vector3.new(-25, 2.6, 2)
 
--- BukaMenu shared coordination dengan script peta lainnya
 local bukaMenu = player:FindFirstChild("BukaMenu") :: StringValue?
 if not bukaMenu then
 	bukaMenu = player:WaitForChild("BukaMenu", 5) :: StringValue?
@@ -48,11 +43,13 @@ local currentCoins = tonumber(player:GetAttribute("Coins")) or 50
 local currentProfile: any = nil
 local isRigReady = false
 local missingParts: { string } = { "Tongkat Pancing", "Reel", "Tali Pancing", "Kail Pancing", "Umpan" }
-local isMuted = false
-local fishingModeActive = true
+local bucketWeightKg = 0
+local bucketMaxKg = 15.0
+local bucketName = "Ember Kayu Pemula (15 kg)"
 
--- State sesi memancing: "idle" | "charging" | "waiting" | "bite" | "fighting" | "result"
+-- "idle" | "charging" | "casting" | "waiting" | "bite" | "fighting" | "result"
 local fishState = "idle"
+local castAnimTimer = 0
 local chargePower = 0
 local chargeDir = 1
 local isHoldingAction = false
@@ -63,56 +60,41 @@ local pendingFish: any = nil
 local fightData = {
 	distanceM = 15,
 	maxDistanceM = 20,
-	tension = 0,       -- 0..100 (100 = putus)
-	rodLoad = 0,       -- 0..100
-	dragPct = 50,      -- 10..100
+	tension = 0,
+	rodLoad = 0,
+	dragPct = 50,
 	stamina = 50,
 	maxStamina = 50,
-	mood = "Menarik",  -- "Menarik" | "Berontak" | "Lelah"
+	mood = "Menarik",
 	moodTimer = 2.0,
-	surgePhase = 0,
 	biteDeadline = 0,
 }
 
--- ===== AUDIO SYSTEM (AMAN & TAHAN ERROR) =====
+-- ===== SFX MEMANCING =====
 local audioFolder = Instance.new("Folder")
-audioFolder.Name = "FishingAudio"
+audioFolder.Name = "FishingSfx"
 audioFolder.Parent = workspace
 
 local sounds = {} :: { [string]: Sound }
-local function createSound(name: string, id: string, looped: boolean, vol: number): Sound
+local function createSfx(name: string, id: string, vol: number): Sound
 	local s = Instance.new("Sound")
 	s.Name = name
 	s.SoundId = id
-	s.Looped = looped
 	s.Volume = vol
 	s.Parent = audioFolder
 	sounds[name] = s
 	return s
 end
 
-createSound("WaterAmbience", FishingCatalog.SOUND_IDS.WaterAmbience, true, 0)
-createSound("RainLoop", FishingCatalog.SOUND_IDS.RainLoop, true, 0)
-createSound("Thunder", FishingCatalog.SOUND_IDS.Thunder, false, 0.55)
-createSound("Splash", FishingCatalog.SOUND_IDS.Splash, false, 0.45)
-createSound("ReelClick", FishingCatalog.SOUND_IDS.ReelClick, false, 0.35)
-createSound("CastWhoosh", FishingCatalog.SOUND_IDS.CastWhoosh, false, 0.4)
-createSound("LineSnap", FishingCatalog.SOUND_IDS.LineSnap, false, 0.5)
-createSound("BiteChime", FishingCatalog.SOUND_IDS.BiteChime, false, 0.5)
-createSound("CatchFanfare", FishingCatalog.SOUND_IDS.CatchFanfare, false, 0.55)
-
-task.spawn(function()
-	task.wait(1)
-	if sounds.WaterAmbience then
-		pcall(function() sounds.WaterAmbience:Play() end)
-	end
-	if sounds.RainLoop then
-		pcall(function() sounds.RainLoop:Play() end)
-	end
-end)
+createSfx("Splash", FishingCatalog.SOUND_IDS.Splash, 0.45)
+createSfx("ReelClick", FishingCatalog.SOUND_IDS.ReelClick, 0.32)
+createSfx("CastWhoosh", FishingCatalog.SOUND_IDS.CastWhoosh, 0.4)
+createSfx("LineSnap", FishingCatalog.SOUND_IDS.LineSnap, 0.5)
+createSfx("BiteChime", FishingCatalog.SOUND_IDS.BiteChime, 0.5)
+createSfx("CatchFanfare", FishingCatalog.SOUND_IDS.CatchFanfare, 0.55)
 
 local function playOneShot(name: string, pitch: number?, volOverride: number?)
-	if isMuted then
+	if player:GetAttribute("MuteSuaraCuaca") == true then
 		return
 	end
 	local s = sounds[name]
@@ -126,6 +108,29 @@ local function playOneShot(name: string, pitch: number?, volOverride: number?)
 		end
 		s:Play()
 	end)
+end
+
+-- ===== HELPER TOOL AKTIF DI TANGAN =====
+local function getEquippedRodTool(): Tool?
+	local char = player.Character
+	if not char then return nil end
+	for _, ch in ipairs(char:GetChildren()) do
+		if ch:IsA("Tool") and ch:GetAttribute("IsFishingRodTool") then
+			return ch
+		end
+	end
+	return nil
+end
+
+local function getEquippedHeldFish(): Tool?
+	local char = player.Character
+	if not char then return nil end
+	for _, ch in ipairs(char:GetChildren()) do
+		if ch:IsA("Tool") and ch:GetAttribute("IsHeldFishTool") then
+			return ch
+		end
+	end
+	return nil
 end
 
 -- ===== CLEAN OLD GUI =====
@@ -189,98 +194,118 @@ local function showToast(msg: string, kind: string?)
 		toastLbl.TextColor3 = Color3.fromRGB(235, 245, 255)
 	end
 	toastLbl.Visible = true
-	task.delay(3.5, function()
+	task.delay(3.8, function()
 		if toastId == myId then
 			toastLbl.Visible = false
 		end
 	end)
 end
 
--- ===== DOCK KANAN BAWAH (TOKO, RAKIT, KERAMBA, IKAN, CUACA, AUDIO) =====
-local dockFrame = Instance.new("Frame")
-dockFrame.AnchorPoint = Vector2.new(1, 1)
-dockFrame.Position = UDim2.new(1, -14, 1, -14)
-dockFrame.Size = UDim2.new(0, 310, 0, 92)
-dockFrame.BackgroundColor3 = Color3.fromRGB(14, 20, 28)
-dockFrame.BackgroundTransparency = 0.12
-dockFrame.Parent = gui
-addCorner(dockFrame, 12)
-addStroke(dockFrame, Color3.fromRGB(64, 130, 175), 1.3, 0.35)
+-- ===== PANEL STATUS KIRI ATAS (DI BAWAH FPS BAR, TIDAK MENUTUPI HOTBAR / TOMBOL HP) =====
+local topLeftCard = Instance.new("Frame")
+topLeftCard.Position = UDim2.new(0, 14, 0, 88)
+topLeftCard.Size = UDim2.new(0, 234, 0, 74)
+topLeftCard.BackgroundColor3 = Color3.fromRGB(14, 20, 28)
+topLeftCard.BackgroundTransparency = 0.14
+topLeftCard.Parent = gui
+addCorner(topLeftCard, 10)
+addStroke(topLeftCard, Color3.fromRGB(70, 145, 190), 1.2, 0.35)
 
-local statusTop = Instance.new("Frame")
-statusTop.Position = UDim2.new(0, 8, 0, 6)
-statusTop.Size = UDim2.new(1, -16, 0, 30)
-statusTop.BackgroundTransparency = 1
-statusTop.Parent = dockFrame
+local rigStatusBtn = Instance.new("TextButton")
+rigStatusBtn.Position = UDim2.new(0, 6, 0, 6)
+rigStatusBtn.Size = UDim2.new(1, -12, 0, 28)
+rigStatusBtn.BackgroundColor3 = Color3.fromRGB(108, 52, 42)
+rigStatusBtn.TextColor3 = Color3.fromRGB(255, 215, 185)
+rigStatusBtn.Font = Enum.Font.GothamBold
+rigStatusBtn.TextSize = 11
+rigStatusBtn.Text = "📍 Ke Toko Pancing (Rakit 0/5)"
+rigStatusBtn.Parent = topLeftCard
+addCorner(rigStatusBtn, 7)
 
-local rigStatusLbl = Instance.new("TextLabel")
-rigStatusLbl.Size = UDim2.new(0.58, 0, 1, 0)
-rigStatusLbl.BackgroundColor3 = Color3.fromRGB(32, 42, 56)
-rigStatusLbl.TextColor3 = Color3.fromRGB(255, 210, 120)
-rigStatusLbl.Font = Enum.Font.GothamBold
-rigStatusLbl.TextSize = 11
-rigStatusLbl.Text = "⚠️ Belum Rakit (0/5)"
-rigStatusLbl.Parent = statusTop
-addCorner(rigStatusLbl, 7)
+local btnEmber = Instance.new("TextButton")
+btnEmber.Position = UDim2.new(0, 6, 0, 38)
+btnEmber.Size = UDim2.new(0.57, 0, 0, 30)
+btnEmber.BackgroundColor3 = Color3.fromRGB(40, 112, 82)
+btnEmber.TextColor3 = Color3.fromRGB(242, 252, 246)
+btnEmber.Font = Enum.Font.GothamBold
+btnEmber.TextSize = 11
+btnEmber.Text = "🪣 0.0 / 15 kg"
+btnEmber.Parent = topLeftCard
+addCorner(btnEmber, 7)
 
-local weatherBtn = Instance.new("TextButton")
-weatherBtn.Position = UDim2.new(0.60, 0, 0, 0)
-weatherBtn.Size = UDim2.new(0.28, 0, 1, 0)
-weatherBtn.BackgroundColor3 = Color3.fromRGB(26, 46, 68)
-weatherBtn.TextColor3 = Color3.fromRGB(220, 240, 255)
-weatherBtn.Font = Enum.Font.GothamBold
-weatherBtn.TextSize = 11
-weatherBtn.Text = "☀️ Cerah"
-weatherBtn.Parent = statusTop
-addCorner(weatherBtn, 7)
+local btnIkan = Instance.new("TextButton")
+btnIkan.AnchorPoint = Vector2.new(1, 0)
+btnIkan.Position = UDim2.new(1, -6, 0, 38)
+btnIkan.Size = UDim2.new(0.38, 0, 0, 30)
+btnIkan.BackgroundColor3 = Color3.fromRGB(62, 82, 132)
+btnIkan.TextColor3 = Color3.fromRGB(240, 246, 255)
+btnIkan.Font = Enum.Font.GothamBold
+btnIkan.TextSize = 11
+btnIkan.Text = "📖 Ikan"
+btnIkan.Parent = topLeftCard
+addCorner(btnIkan, 7)
 
-local muteBtn = Instance.new("TextButton")
-muteBtn.Position = UDim2.new(0.90, 0, 0, 0)
-muteBtn.Size = UDim2.new(0.10, 0, 1, 0)
-muteBtn.BackgroundColor3 = Color3.fromRGB(28, 36, 48)
-muteBtn.TextColor3 = Color3.new(1, 1, 1)
-muteBtn.Font = Enum.Font.GothamBold
-muteBtn.TextSize = 13
-muteBtn.Text = "🔊"
-muteBtn.Parent = statusTop
-addCorner(muteBtn, 7)
+-- Panduan Beam menuju Pondok Toko Pancing saat tombol status diklik
+local guideBeam: Beam? = nil
+local guidePart: Part? = nil
+local function toggleTokoGuide()
+	if guideBeam then
+		guideBeam:Destroy()
+		guideBeam = nil
+		if guidePart then guidePart:Destroy() guidePart = nil end
+		showToast("Penunjuk arah ke Toko Pancing dimatikan.", "info")
+		return
+	end
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not hrp then return end
 
-local dockBtns = Instance.new("Frame")
-dockBtns.Position = UDim2.new(0, 8, 0, 42)
-dockBtns.Size = UDim2.new(1, -16, 0, 42)
-dockBtns.BackgroundTransparency = 1
-dockBtns.Parent = dockFrame
+	local a0 = Instance.new("Attachment")
+	a0.Parent = hrp
 
-local dockLayout = Instance.new("UIListLayout")
-dockLayout.FillDirection = Enum.FillDirection.Horizontal
-dockLayout.Padding = UDim.new(0, 6)
-dockLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-dockLayout.Parent = dockBtns
+	local gp = Instance.new("Part")
+	gp.Name = "TokoGuideTarget"
+	gp.Size = Vector3.new(1, 1, 1)
+	gp.Position = TOKO_POS + Vector3.new(0, 2, 0)
+	gp.Anchored = true
+	gp.CanCollide = false
+	gp.CanQuery = false
+	gp.Transparency = 1
+	gp.Parent = workspace
 
-local function makeDockBtn(text: string, bg: Color3): TextButton
-	local b = Instance.new("TextButton")
-	b.Size = UDim2.new(0.235, 0, 1, 0)
-	b.BackgroundColor3 = bg
-	b.TextColor3 = Color3.fromRGB(245, 250, 255)
-	b.Font = Enum.Font.GothamBold
-	b.TextSize = 11
-	b.TextWrapped = true
-	b.Text = text
-	b.Parent = dockBtns
-	addCorner(b, 8)
-	return b
+	local a1 = Instance.new("Attachment")
+	a1.Parent = gp
+
+	local bm = Instance.new("Beam")
+	bm.Attachment0 = a0
+	bm.Attachment1 = a1
+	bm.Width0 = 0.45
+	bm.Width1 = 0.45
+	bm.Color = ColorSequence.new(Color3.fromRGB(255, 212, 85))
+	bm.FaceCamera = true
+	bm.Parent = gp
+
+	guidePart = gp
+	guideBeam = bm
+	showToast("Ikuti garis emas ke Pondok Toko Pancing di sebelah kiri dermaga!", "info")
+	task.delay(14, function()
+		if guideBeam == bm then
+			bm:Destroy()
+			gp:Destroy()
+			a0:Destroy()
+			guideBeam = nil
+			guidePart = nil
+		end
+	end)
 end
 
-local btnToko = makeDockBtn("🛒 Toko", Color3.fromRGB(38, 108, 138))
-local btnRakit = makeDockBtn("🔧 Rakit", Color3.fromRGB(168, 104, 34))
-local btnKeramba = makeDockBtn("🧺 Keramba", Color3.fromRGB(44, 122, 86))
-local btnIkan = makeDockBtn("📖 Ikan", Color3.fromRGB(68, 86, 136))
+rigStatusBtn.Activated:Connect(toggleTokoGuide)
 
--- ===== KONTROL MANCING TENGAH BAWAH (LEMPAR / GIGITAN / FIGHT HUD) =====
+-- ===== KONTROL MEMANCING DI ATAS HOTBAR (Y = -92) =====
 local fightPanel = Instance.new("Frame")
 fightPanel.AnchorPoint = Vector2.new(0.5, 1)
-fightPanel.Position = UDim2.new(0.5, 0, 1, -86)
-fightPanel.Size = UDim2.new(0, 360, 0, 152)
+fightPanel.Position = UDim2.new(0.5, 0, 1, -152)
+fightPanel.Size = UDim2.new(0, 356, 0, 150)
 fightPanel.BackgroundColor3 = Color3.fromRGB(14, 19, 27)
 fightPanel.BackgroundTransparency = 0.08
 fightPanel.Visible = false
@@ -290,19 +315,19 @@ addStroke(fightPanel, Color3.fromRGB(70, 165, 215), 1.4, 0.25)
 
 local fightHeader = Instance.new("TextLabel")
 fightHeader.Position = UDim2.new(0, 12, 0, 6)
-fightHeader.Size = UDim2.new(1, -24, 0, 22)
+fightHeader.Size = UDim2.new(1, -135, 0, 22)
 fightHeader.BackgroundTransparency = 1
 fightHeader.TextColor3 = Color3.fromRGB(255, 226, 135)
 fightHeader.Font = Enum.Font.GothamBlack
 fightHeader.TextSize = 13
 fightHeader.TextXAlignment = Enum.TextXAlignment.Left
-fightHeader.Text = "🐟 Ikan Menyambar! — 15.0 m"
+fightHeader.Text = "🐟 Ikan Menyambar!"
 fightHeader.Parent = fightPanel
 
 local moodLbl = Instance.new("TextLabel")
 moodLbl.AnchorPoint = Vector2.new(1, 0)
 moodLbl.Position = UDim2.new(1, -12, 0, 6)
-moodLbl.Size = UDim2.new(0, 120, 0, 22)
+moodLbl.Size = UDim2.new(0, 118, 0, 22)
 moodLbl.BackgroundTransparency = 1
 moodLbl.TextColor3 = Color3.fromRGB(255, 120, 120)
 moodLbl.Font = Enum.Font.GothamBold
@@ -314,7 +339,7 @@ moodLbl.Parent = fightPanel
 local function createMeter(yPos: number, title: string, fillColor: Color3, hasDangerTick: boolean?)
 	local lbl = Instance.new("TextLabel")
 	lbl.Position = UDim2.new(0, 12, 0, yPos)
-	lbl.Size = UDim2.new(0.45, 0, 0, 16)
+	lbl.Size = UDim2.new(0.55, 0, 0, 16)
 	lbl.BackgroundTransparency = 1
 	lbl.TextColor3 = Color3.fromRGB(198, 214, 228)
 	lbl.Font = Enum.Font.GothamBold
@@ -326,7 +351,7 @@ local function createMeter(yPos: number, title: string, fillColor: Color3, hasDa
 	local valLbl = Instance.new("TextLabel")
 	valLbl.AnchorPoint = Vector2.new(1, 0)
 	valLbl.Position = UDim2.new(1, -12, 0, yPos)
-	valLbl.Size = UDim2.new(0.45, 0, 0, 16)
+	valLbl.Size = UDim2.new(0.35, 0, 0, 16)
 	valLbl.BackgroundTransparency = 1
 	valLbl.TextColor3 = Color3.fromRGB(240, 246, 255)
 	valLbl.Font = Enum.Font.GothamBold
@@ -367,15 +392,14 @@ local tensionFill, tensionValLbl = createMeter(30, "Tegangan Tali (Putus 100%)",
 local rodLoadFill, rodLoadValLbl = createMeter(60, "Beban Joran", Color3.fromRGB(95, 175, 245), false)
 local staminaFill, staminaValLbl = createMeter(90, "Stamina Ikan", Color3.fromRGB(245, 186, 68), false)
 
--- Rem Reel (Drag Control)
 local dragRow = Instance.new("Frame")
-dragRow.Position = UDim2.new(0, 12, 0, 122)
+dragRow.Position = UDim2.new(0, 12, 0, 121)
 dragRow.Size = UDim2.new(1, -24, 0, 24)
 dragRow.BackgroundTransparency = 1
 dragRow.Parent = fightPanel
 
 local btnDragDown = Instance.new("TextButton")
-btnDragDown.Size = UDim2.new(0, 84, 1, 0)
+btnDragDown.Size = UDim2.new(0, 80, 1, 0)
 btnDragDown.BackgroundColor3 = Color3.fromRGB(48, 62, 82)
 btnDragDown.TextColor3 = Color3.new(1, 1, 1)
 btnDragDown.Font = Enum.Font.GothamBold
@@ -385,19 +409,19 @@ btnDragDown.Parent = dragRow
 addCorner(btnDragDown, 6)
 
 local dragLbl = Instance.new("TextLabel")
-dragLbl.Position = UDim2.new(0, 90, 0, 0)
-dragLbl.Size = UDim2.new(1, -180, 1, 0)
+dragLbl.Position = UDim2.new(0, 84, 0, 0)
+dragLbl.Size = UDim2.new(1, -168, 1, 0)
 dragLbl.BackgroundTransparency = 1
 dragLbl.TextColor3 = Color3.fromRGB(235, 245, 255)
 dragLbl.Font = Enum.Font.GothamBold
 dragLbl.TextSize = 12
-dragLbl.Text = "Rem Reel (Drag): 50%"
+dragLbl.Text = "Rem Reel: 50%"
 dragLbl.Parent = dragRow
 
 local btnDragUp = Instance.new("TextButton")
 btnDragUp.AnchorPoint = Vector2.new(1, 0)
 btnDragUp.Position = UDim2.new(1, 0, 0, 0)
-btnDragUp.Size = UDim2.new(0, 84, 1, 0)
+btnDragUp.Size = UDim2.new(0, 80, 1, 0)
 btnDragUp.BackgroundColor3 = Color3.fromRGB(48, 62, 82)
 btnDragUp.TextColor3 = Color3.new(1, 1, 1)
 btnDragUp.Font = Enum.Font.GothamBold
@@ -406,10 +430,10 @@ btnDragUp.Text = "E: Rem +"
 btnDragUp.Parent = dragRow
 addCorner(btnDragUp, 6)
 
--- Power Charge Bar (muncul saat tahan lempar)
+-- Power Charge Bar
 local powerBarBg = Instance.new("Frame")
 powerBarBg.AnchorPoint = Vector2.new(0.5, 1)
-powerBarBg.Position = UDim2.new(0.5, 0, 1, -78)
+powerBarBg.Position = UDim2.new(0.5, 0, 1, -148)
 powerBarBg.Size = UDim2.new(0, 260, 0, 22)
 powerBarBg.BackgroundColor3 = Color3.fromRGB(16, 22, 30)
 powerBarBg.Visible = false
@@ -434,25 +458,26 @@ powerBarText.Text = "DAYA LEMPAR: 0%"
 powerBarText.ZIndex = 2
 powerBarText.Parent = powerBarBg
 
--- Tombol Utama Memancing (Bawah Tengah)
+-- Tombol Aksi Memancing (Tepat DI ATAS Hotbar, hanya tampil saat memegang Joran Pancing!)
 local mainActionBtn = Instance.new("TextButton")
 mainActionBtn.AnchorPoint = Vector2.new(0.5, 1)
-mainActionBtn.Position = UDim2.new(0.5, 0, 1, -16)
-mainActionBtn.Size = UDim2.new(0, 260, 0, 52)
+mainActionBtn.Position = UDim2.new(0.5, 0, 1, -92)
+mainActionBtn.Size = UDim2.new(0, 270, 0, 48)
 mainActionBtn.BackgroundColor3 = Color3.fromRGB(28, 126, 152)
 mainActionBtn.TextColor3 = Color3.new(1, 1, 1)
 mainActionBtn.Font = Enum.Font.GothamBlack
-mainActionBtn.TextSize = 14
-mainActionBtn.Text = "🔧 RAKIT PANCING DULU"
+mainActionBtn.TextSize = 13
+mainActionBtn.Text = "🎣 TAHAN [F] / KLIK LEMPAR"
+mainActionBtn.Visible = false
 mainActionBtn.Parent = gui
 addCorner(mainActionBtn, 12)
 addStroke(mainActionBtn, Color3.fromRGB(145, 225, 255), 1.5, 0.35)
 
--- ===== MODAL CONTAINER BERSAMA =====
+-- ===== MODAL CONTAINER =====
 local modalFrame = Instance.new("Frame")
 modalFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-modalFrame.Position = UDim2.new(0.5, 0, 0.5, -10)
-modalFrame.Size = UDim2.new(0, 560, 0, 420)
+modalFrame.Position = UDim2.new(0.5, 0, 0.5, -14)
+modalFrame.Size = UDim2.new(0, 580, 0, 400)
 modalFrame.BackgroundColor3 = Color3.fromRGB(15, 21, 30)
 modalFrame.BackgroundTransparency = 0.04
 modalFrame.Visible = false
@@ -463,11 +488,11 @@ addStroke(modalFrame, Color3.fromRGB(76, 164, 215), 1.6, 0.2)
 
 local modalTitle = Instance.new("TextLabel")
 modalTitle.Position = UDim2.new(0, 16, 0, 10)
-modalTitle.Size = UDim2.new(1, -140, 0, 28)
+modalTitle.Size = UDim2.new(1, -180, 0, 28)
 modalTitle.BackgroundTransparency = 1
 modalTitle.TextColor3 = Color3.fromRGB(255, 224, 130)
 modalTitle.Font = Enum.Font.GothamBlack
-modalTitle.TextSize = 17
+modalTitle.TextSize = 16
 modalTitle.TextXAlignment = Enum.TextXAlignment.Left
 modalTitle.ZIndex = 21
 modalTitle.Parent = modalFrame
@@ -475,7 +500,7 @@ modalTitle.Parent = modalFrame
 local modalCoins = Instance.new("TextLabel")
 modalCoins.AnchorPoint = Vector2.new(1, 0)
 modalCoins.Position = UDim2.new(1, -50, 0, 12)
-modalCoins.Size = UDim2.new(0, 130, 0, 24)
+modalCoins.Size = UDim2.new(0, 126, 0, 24)
 modalCoins.BackgroundColor3 = Color3.fromRGB(32, 48, 40)
 modalCoins.TextColor3 = Color3.fromRGB(145, 245, 175)
 modalCoins.Font = Enum.Font.GothamBold
@@ -531,8 +556,8 @@ scrollPad.Parent = modalScroll
 -- ===== MODAL HASIL TANGKAPAN =====
 local catchModal = Instance.new("Frame")
 catchModal.AnchorPoint = Vector2.new(0.5, 0.5)
-catchModal.Position = UDim2.new(0.5, 0, 0.5, 0)
-catchModal.Size = UDim2.new(0, 360, 0, 230)
+catchModal.Position = UDim2.new(0.5, 0, 0.5, -10)
+catchModal.Size = UDim2.new(0, 390, 0, 246)
 catchModal.BackgroundColor3 = Color3.fromRGB(16, 24, 34)
 catchModal.Visible = false
 catchModal.ZIndex = 25
@@ -541,54 +566,67 @@ addCorner(catchModal, 14)
 local catchStroke = addStroke(catchModal, Color3.fromRGB(255, 200, 75), 2, 0.1)
 
 local catchTitle = Instance.new("TextLabel")
-catchTitle.Position = UDim2.new(0, 16, 0, 12)
+catchTitle.Position = UDim2.new(0, 16, 0, 10)
 catchTitle.Size = UDim2.new(1, -32, 0, 26)
 catchTitle.BackgroundTransparency = 1
 catchTitle.TextColor3 = Color3.fromRGB(255, 224, 120)
 catchTitle.Font = Enum.Font.GothamBlack
-catchTitle.TextSize = 17
+catchTitle.TextSize = 16
 catchTitle.Text = "🎉 TANGKAPAN BERHASIL!"
 catchTitle.ZIndex = 26
 catchTitle.Parent = catchModal
 
 local catchInfo = Instance.new("TextLabel")
-catchInfo.Position = UDim2.new(0, 16, 0, 44)
-catchInfo.Size = UDim2.new(1, -32, 0, 110)
+catchInfo.Position = UDim2.new(0, 16, 0, 42)
+catchInfo.Size = UDim2.new(1, -32, 0, 122)
 catchInfo.BackgroundColor3 = Color3.fromRGB(22, 32, 46)
 catchInfo.TextColor3 = Color3.fromRGB(240, 248, 255)
 catchInfo.Font = Enum.Font.GothamBold
-catchInfo.TextSize = 14
+catchInfo.TextSize = 13
 catchInfo.TextWrapped = true
 catchInfo.ZIndex = 26
 catchInfo.Parent = catchModal
 addCorner(catchInfo, 10)
 
-local btnCatchSell = Instance.new("TextButton")
-btnCatchSell.Position = UDim2.new(0, 16, 1, -56)
-btnCatchSell.Size = UDim2.new(0.46, 0, 0, 42)
-btnCatchSell.BackgroundColor3 = Color3.fromRGB(40, 148, 92)
-btnCatchSell.TextColor3 = Color3.new(1, 1, 1)
-btnCatchSell.Font = Enum.Font.GothamBlack
-btnCatchSell.TextSize = 13
-btnCatchSell.Text = "💰 Jual Langsung"
-btnCatchSell.ZIndex = 26
-btnCatchSell.Parent = catchModal
-addCorner(btnCatchSell, 9)
-
 local btnCatchKeep = Instance.new("TextButton")
-btnCatchKeep.AnchorPoint = Vector2.new(1, 0)
-btnCatchKeep.Position = UDim2.new(1, -16, 1, -56)
-btnCatchKeep.Size = UDim2.new(0.46, 0, 0, 42)
-btnCatchKeep.BackgroundColor3 = Color3.fromRGB(48, 114, 168)
+btnCatchKeep.Position = UDim2.new(0, 16, 1, -56)
+btnCatchKeep.Size = UDim2.new(0.32, 0, 0, 42)
+btnCatchKeep.BackgroundColor3 = Color3.fromRGB(40, 148, 92)
 btnCatchKeep.TextColor3 = Color3.new(1, 1, 1)
 btnCatchKeep.Font = Enum.Font.GothamBlack
-btnCatchKeep.TextSize = 13
-btnCatchKeep.Text = "🧺 Simpan Keramba"
+btnCatchKeep.TextSize = 12
+btnCatchKeep.Text = "🪣 Simpan"
 btnCatchKeep.ZIndex = 26
 btnCatchKeep.Parent = catchModal
 addCorner(btnCatchKeep, 9)
 
--- ===== RENDER KONTEN MODAL =====
+local btnCatchHold = Instance.new("TextButton")
+btnCatchHold.AnchorPoint = Vector2.new(0.5, 0)
+btnCatchHold.Position = UDim2.new(0.5, 0, 1, -56)
+btnCatchHold.Size = UDim2.new(0.31, 0, 0, 42)
+btnCatchHold.BackgroundColor3 = Color3.fromRGB(54, 124, 184)
+btnCatchHold.TextColor3 = Color3.new(1, 1, 1)
+btnCatchHold.Font = Enum.Font.GothamBlack
+btnCatchHold.TextSize = 12
+btnCatchHold.Text = "✋ Pegang"
+btnCatchHold.ZIndex = 26
+btnCatchHold.Parent = catchModal
+addCorner(btnCatchHold, 9)
+
+local btnCatchRelease = Instance.new("TextButton")
+btnCatchRelease.AnchorPoint = Vector2.new(1, 0)
+btnCatchRelease.Position = UDim2.new(1, -16, 1, -56)
+btnCatchRelease.Size = UDim2.new(0.28, 0, 0, 42)
+btnCatchRelease.BackgroundColor3 = Color3.fromRGB(108, 72, 62)
+btnCatchRelease.TextColor3 = Color3.new(1, 1, 1)
+btnCatchRelease.Font = Enum.Font.GothamBlack
+btnCatchRelease.TextSize = 12
+btnCatchRelease.Text = "🌊 Lepas"
+btnCatchRelease.ZIndex = 26
+btnCatchRelease.Parent = catchModal
+addCorner(btnCatchRelease, 9)
+
+-- ===== RENDER MODAL =====
 local activeShopTab = "rod"
 local activeModalKind = ""
 
@@ -610,13 +648,9 @@ local function clearChildren(parent: Instance, keepClasses: { string }?)
 end
 
 local function hasOwned(list: { string }?, id: string): boolean
-	if not list then
-		return false
-	end
+	if not list then return false end
 	for _, v in ipairs(list) do
-		if v == id then
-			return true
-		end
+		if v == id then return true end
 	end
 	return false
 end
@@ -626,15 +660,13 @@ local function renderModalContent()
 	clearChildren(subBar)
 	clearChildren(modalScroll, { "UIListLayout", "UIPadding" })
 
-	if not currentProfile then
-		return
-	end
+	if not currentProfile then return end
 
 	if activeModalKind == "mancing_toko" then
-		modalTitle.Text = "🛒 Toko Peralatan Pancing"
+		modalTitle.Text = "🛒 Toko Peralatan, Umpan & Ember"
 		local lay = Instance.new("UIListLayout")
 		lay.FillDirection = Enum.FillDirection.Horizontal
-		lay.Padding = UDim.new(0, 6)
+		lay.Padding = UDim.new(0, 5)
 		lay.Parent = subBar
 
 		local tabs = {
@@ -643,14 +675,15 @@ local function renderModalContent()
 			{ id = "line", label = "Tali" },
 			{ id = "hook", label = "Kail" },
 			{ id = "bait", label = "Umpan" },
+			{ id = "bucket", label = "Ember" },
 		}
 		for _, t in ipairs(tabs) do
 			local tb = Instance.new("TextButton")
-			tb.Size = UDim2.new(0.188, 0, 1, 0)
+			tb.Size = UDim2.new(0.156, 0, 1, 0)
 			tb.BackgroundColor3 = (activeShopTab == t.id) and Color3.fromRGB(48, 148, 188) or Color3.fromRGB(30, 40, 54)
 			tb.TextColor3 = Color3.new(1, 1, 1)
 			tb.Font = Enum.Font.GothamBold
-			tb.TextSize = 12
+			tb.TextSize = 11
 			tb.Text = t.label
 			tb.ZIndex = 22
 			tb.Parent = subBar
@@ -680,6 +713,10 @@ local function renderModalContent()
 			catalog = FishingCatalog.BAITS
 			ownedList = nil
 			equippedId = currentProfile.rig.baitId
+		elseif activeShopTab == "bucket" then
+			catalog = FishingCatalog.BUCKETS
+			ownedList = currentProfile.ownedBuckets
+			equippedId = currentProfile.bucketId
 		end
 
 		for _, item in ipairs(catalog) do
@@ -698,10 +735,12 @@ local function renderModalContent()
 			elseif activeShopTab == "line" then
 				statText = string.format("Daya Tahan Putus: %.1fkg", item.breakStrengthKg)
 			elseif activeShopTab == "hook" then
-				statText = string.format("Target Ikan: %.1f–%.1fkg • Hook Bonus +%d%%", item.minFishWeight, item.maxFishWeight, math.round(item.hookSetBonus * 100))
+				statText = string.format("Ikan: %.1f–%.1fkg • Hook +%d%%", item.minFishWeight, item.maxFishWeight, math.round(item.hookSetBonus * 100))
+			elseif activeShopTab == "bucket" then
+				statText = string.format("Kapasitas Maks: %.0f kg", item.maxWeightKg)
 			else
 				local qty = tonumber(currentProfile.baitInventory[item.id]) or 0
-				statText = string.format("Isi +%d/beli • Stok kamu: %d • Bonus Langka +%d%%", item.packQty, qty, math.round(item.rarityBonus * 100))
+				statText = string.format("Isi +%d • Stok: %d • Langka +%d%%", item.packQty, qty, math.round(item.rarityBonus * 100))
 			end
 
 			local title = Instance.new("TextLabel")
@@ -752,12 +791,16 @@ local function renderModalContent()
 				local owned = hasOwned(ownedList, item.id)
 				if owned and equippedId == item.id then
 					actBtn.BackgroundColor3 = Color3.fromRGB(54, 72, 92)
-					actBtn.Text = "✅ Terpasang"
+					actBtn.Text = "✅ Dipakai"
 				elseif owned then
 					actBtn.BackgroundColor3 = Color3.fromRGB(52, 122, 178)
-					actBtn.Text = "Pasang di Joran"
+					actBtn.Text = activeShopTab == "bucket" and "Pakai Ember" or "Pasang"
 					actBtn.Activated:Connect(function()
-						rigAction:FireServer("EquipPart", activeShopTab, item.id)
+						if activeShopTab == "bucket" then
+							shopAction:FireServer("BuyItem", "bucket", item.id)
+						else
+							rigAction:FireServer("EquipPart", activeShopTab, item.id)
+						end
 					end)
 				else
 					actBtn.BackgroundColor3 = Color3.fromRGB(196, 130, 38)
@@ -770,15 +813,14 @@ local function renderModalContent()
 		end
 
 	elseif activeModalKind == "mancing_rakit" then
-		modalTitle.Text = "🔧 Meja Rakit Pancing (5 Komponen Wajib)"
-
+		modalTitle.Text = "🔧 Meja Rakit Joran (5 Komponen Wajib)"
 		local banner = Instance.new("TextLabel")
 		banner.Size = UDim2.new(0.66, 0, 1, 0)
 		banner.BackgroundColor3 = isRigReady and Color3.fromRGB(32, 96, 66) or Color3.fromRGB(118, 56, 42)
 		banner.TextColor3 = Color3.new(1, 1, 1)
 		banner.Font = Enum.Font.GothamBold
 		banner.TextSize = 11
-		banner.Text = isRigReady and "✅ Pancing lengkap! Siap melempar kail ke danau." or ("⚠️ Kurang: " .. table.concat(missingParts, ", "))
+		banner.Text = isRigReady and "✅ Joran lengkap! Pilih '🎣 Joran Pancing' di hotbar bawah." or ("⚠️ Kurang: " .. table.concat(missingParts, ", "))
 		banner.TextWrapped = true
 		banner.ZIndex = 22
 		banner.Parent = subBar
@@ -801,16 +843,16 @@ local function renderModalContent()
 		end)
 
 		local slots = {
-			{ key = "rod", label = "1. Tongkat Pancing", catalog = FishingCatalog.RODS, map = FishingCatalog.RODS_BY_ID, owned = currentProfile.ownedRods, curId = currentProfile.rig.rodId },
-			{ key = "reel", label = "2. Reel Pancing", catalog = FishingCatalog.REELS, map = FishingCatalog.REELS_BY_ID, owned = currentProfile.ownedReels, curId = currentProfile.rig.reelId },
-			{ key = "line", label = "3. Tali Pancing", catalog = FishingCatalog.LINES, map = FishingCatalog.LINES_BY_ID, owned = currentProfile.ownedLines, curId = currentProfile.rig.lineId },
-			{ key = "hook", label = "4. Kail Pancing", catalog = FishingCatalog.HOOKS, map = FishingCatalog.HOOKS_BY_ID, owned = currentProfile.ownedHooks, curId = currentProfile.rig.hookId },
-			{ key = "bait", label = "5. Umpan", catalog = FishingCatalog.BAITS, map = FishingCatalog.BAITS_BY_ID, owned = nil, curId = currentProfile.rig.baitId },
+			{ key = "rod", label = "1. Tongkat Pancing", map = FishingCatalog.RODS_BY_ID, owned = currentProfile.ownedRods, curId = currentProfile.rig.rodId },
+			{ key = "reel", label = "2. Reel Pancing", map = FishingCatalog.REELS_BY_ID, owned = currentProfile.ownedReels, curId = currentProfile.rig.reelId },
+			{ key = "line", label = "3. Tali Pancing", map = FishingCatalog.LINES_BY_ID, owned = currentProfile.ownedLines, curId = currentProfile.rig.lineId },
+			{ key = "hook", label = "4. Kail Pancing", map = FishingCatalog.HOOKS_BY_ID, owned = currentProfile.ownedHooks, curId = currentProfile.rig.hookId },
+			{ key = "bait", label = "5. Umpan", map = FishingCatalog.BAITS_BY_ID, owned = nil, curId = currentProfile.rig.baitId },
 		}
 
 		for _, sl in ipairs(slots) do
 			local card = Instance.new("Frame")
-			card.Size = UDim2.new(1, 0, 0, 74)
+			card.Size = UDim2.new(1, 0, 0, 70)
 			card.BackgroundColor3 = Color3.fromRGB(22, 30, 42)
 			card.ZIndex = 22
 			card.Parent = modalScroll
@@ -834,25 +876,20 @@ local function renderModalContent()
 
 			local curTxt = Instance.new("TextLabel")
 			curTxt.Position = UDim2.new(0, 12, 0, 32)
-			curTxt.Size = UDim2.new(1, -152, 0, 32)
+			curTxt.Size = UDim2.new(1, -152, 0, 30)
 			curTxt.BackgroundTransparency = 1
 			curTxt.TextColor3 = Color3.fromRGB(206, 222, 238)
 			curTxt.Font = Enum.Font.Gotham
 			curTxt.TextSize = 12
 			curTxt.TextXAlignment = Enum.TextXAlignment.Left
 			if equippedSpec then
-				if sl.key == "bait" then
-					curTxt.Text = equippedSpec.name .. " (Sisa: " .. baitQty .. ")"
-				else
-					curTxt.Text = equippedSpec.name
-				end
+				curTxt.Text = (sl.key == "bait") and (equippedSpec.name .. " (Sisa: " .. baitQty .. ")") or equippedSpec.name
 			else
-				curTxt.Text = "Belum ada komponen terpasang. Beli di Toko atau pilih milikmu."
+				curTxt.Text = "Beli dulu di Konter Toko di sebelah kiri meja rakit."
 			end
 			curTxt.ZIndex = 23
 			curTxt.Parent = card
 
-			-- Cari kandidat yang tersedia untuk tombol Ganti / Beli
 			local choices = {}
 			if sl.key == "bait" then
 				for _, b in ipairs(FishingCatalog.BAITS) do
@@ -867,7 +904,7 @@ local function renderModalContent()
 			local swapBtn = Instance.new("TextButton")
 			swapBtn.AnchorPoint = Vector2.new(1, 0.5)
 			swapBtn.Position = UDim2.new(1, -10, 0.5, 0)
-			swapBtn.Size = UDim2.new(0, 130, 0, 38)
+			swapBtn.Size = UDim2.new(0, 128, 0, 38)
 			swapBtn.TextColor3 = Color3.new(1, 1, 1)
 			swapBtn.Font = Enum.Font.GothamBold
 			swapBtn.TextSize = 11
@@ -876,13 +913,8 @@ local function renderModalContent()
 			addCorner(swapBtn, 8)
 
 			if #choices == 0 then
-				swapBtn.BackgroundColor3 = Color3.fromRGB(42, 128, 158)
-				swapBtn.Text = "🛒 Beli di Toko"
-				swapBtn.Activated:Connect(function()
-					activeModalKind = "mancing_toko"
-					activeShopTab = sl.key
-					renderModalContent()
-				end)
+				swapBtn.BackgroundColor3 = Color3.fromRGB(120, 74, 48)
+				swapBtn.Text = "Belum Ada (Ke Toko)"
 			else
 				swapBtn.BackgroundColor3 = Color3.fromRGB(64, 96, 138)
 				swapBtn.Text = okSlot and (#choices > 1 and "🔄 Ganti Lain" or "✓ Terpasang") or "🔧 Pasang"
@@ -901,8 +933,10 @@ local function renderModalContent()
 			end
 		end
 
-	elseif activeModalKind == "mancing_keramba" then
-		modalTitle.Text = "🧺 Keramba Hasil Tangkapan (" .. #currentProfile.keepnet .. "/25)"
+	elseif activeModalKind == "mancing_jual" or activeModalKind == "mancing_ember" then
+		local isAtShop = (activeModalKind == "mancing_jual")
+		modalTitle.Text = isAtShop and "⚖️ Timbang & Jual Ikan (Toko Pancing)" or ("🪣 Inventory " .. bucketName)
+
 		local totalVal = 0
 		for _, f in ipairs(currentProfile.keepnet) do
 			totalVal += (tonumber(f.value) or 0)
@@ -915,25 +949,41 @@ local function renderModalContent()
 		summary.Font = Enum.Font.GothamBold
 		summary.TextSize = 12
 		summary.TextXAlignment = Enum.TextXAlignment.Left
-		summary.Text = string.format("Total Ikan: %d • Nilai Total: %d Sen", #currentProfile.keepnet, totalVal)
+		summary.Text = string.format("Berat Ember: %.2f / %.1f kg (%d ekor) • Nilai: %d Sen", bucketWeightKg, bucketMaxKg, #currentProfile.keepnet, totalVal)
 		summary.ZIndex = 22
 		summary.Parent = subBar
 
-		local sellAllBtn = Instance.new("TextButton")
-		sellAllBtn.AnchorPoint = Vector2.new(1, 0)
-		sellAllBtn.Position = UDim2.new(1, 0, 0, 0)
-		sellAllBtn.Size = UDim2.new(0.36, 0, 1, 0)
-		sellAllBtn.BackgroundColor3 = Color3.fromRGB(40, 148, 92)
-		sellAllBtn.TextColor3 = Color3.new(1, 1, 1)
-		sellAllBtn.Font = Enum.Font.GothamBold
-		sellAllBtn.TextSize = 12
-		sellAllBtn.Text = "💰 Jual Semua (+" .. totalVal .. " Sen)"
-		sellAllBtn.ZIndex = 22
-		sellAllBtn.Parent = subBar
-		addCorner(sellAllBtn, 7)
-		sellAllBtn.Activated:Connect(function()
-			shopAction:FireServer("SellKeepnetAll")
-		end)
+		if isAtShop then
+			local sellAllBtn = Instance.new("TextButton")
+			sellAllBtn.AnchorPoint = Vector2.new(1, 0)
+			sellAllBtn.Position = UDim2.new(1, 0, 0, 0)
+			sellAllBtn.Size = UDim2.new(0.36, 0, 1, 0)
+			sellAllBtn.BackgroundColor3 = Color3.fromRGB(40, 148, 92)
+			sellAllBtn.TextColor3 = Color3.new(1, 1, 1)
+			sellAllBtn.Font = Enum.Font.GothamBold
+			sellAllBtn.TextSize = 12
+			sellAllBtn.Text = "💰 Jual Semua (+" .. totalVal .. " Sen)"
+			sellAllBtn.ZIndex = 22
+			sellAllBtn.Parent = subBar
+			addCorner(sellAllBtn, 7)
+			sellAllBtn.Activated:Connect(function()
+				shopAction:FireServer("SellKeepnetAll")
+			end)
+		else
+			local infoTip = Instance.new("TextLabel")
+			infoTip.AnchorPoint = Vector2.new(1, 0)
+			infoTip.Position = UDim2.new(1, 0, 0, 0)
+			infoTip.Size = UDim2.new(0.36, 0, 1, 0)
+			infoTip.BackgroundColor3 = Color3.fromRGB(36, 52, 72)
+			infoTip.TextColor3 = Color3.fromRGB(215, 232, 248)
+			infoTip.Font = Enum.Font.GothamBold
+			infoTip.TextSize = 10
+			infoTip.Text = "Jual ikan di Meja Timbang Toko Pancing"
+			infoTip.TextWrapped = true
+			infoTip.ZIndex = 22
+			infoTip.Parent = subBar
+			addCorner(infoTip, 7)
+		end
 
 		if #currentProfile.keepnet == 0 then
 			local empty = Instance.new("TextLabel")
@@ -942,13 +992,13 @@ local function renderModalContent()
 			empty.TextColor3 = Color3.fromRGB(165, 185, 205)
 			empty.Font = Enum.Font.Gotham
 			empty.TextSize = 13
-			empty.Text = "Keramba masih kosong. Rakit pancingmu dan lempar umpan ke danau!"
+			empty.Text = "Ember ikan masih kosong. Rakit joran di Toko lalu mancing di danau!"
 			empty.ZIndex = 22
 			empty.Parent = modalScroll
 		else
 			for idx, item in ipairs(currentProfile.keepnet) do
 				local row = Instance.new("Frame")
-				row.Size = UDim2.new(1, 0, 0, 54)
+				row.Size = UDim2.new(1, 0, 0, 56)
 				row.BackgroundColor3 = Color3.fromRGB(22, 30, 42)
 				row.ZIndex = 22
 				row.Parent = modalScroll
@@ -957,31 +1007,58 @@ local function renderModalContent()
 				local rColor = FishingCatalog.RARITY_COLORS[item.rarity] or Color3.fromRGB(220, 230, 240)
 				local lbl = Instance.new("TextLabel")
 				lbl.Position = UDim2.new(0, 12, 0, 6)
-				lbl.Size = UDim2.new(1, -130, 0, 42)
+				lbl.Size = UDim2.new(1, -210, 0, 44)
 				lbl.BackgroundTransparency = 1
 				lbl.TextColor3 = rColor
 				lbl.Font = Enum.Font.GothamBold
-				lbl.TextSize = 13
+				lbl.TextSize = 12
 				lbl.TextXAlignment = Enum.TextXAlignment.Left
-				lbl.Text = string.format("%s [%s] — %.2f kg", item.name, item.rarity, tonumber(item.weightKg) or 0)
+				lbl.Text = string.format("%s [%s] — %.2f kg (%d Sen)", item.name, item.rarity, tonumber(item.weightKg) or 0, tonumber(item.value) or 0)
 				lbl.ZIndex = 23
 				lbl.Parent = row
 
-				local sellBtn = Instance.new("TextButton")
-				sellBtn.AnchorPoint = Vector2.new(1, 0.5)
-				sellBtn.Position = UDim2.new(1, -10, 0.5, 0)
-				sellBtn.Size = UDim2.new(0, 110, 0, 34)
-				sellBtn.BackgroundColor3 = Color3.fromRGB(40, 138, 86)
-				sellBtn.TextColor3 = Color3.new(1, 1, 1)
-				sellBtn.Font = Enum.Font.GothamBold
-				sellBtn.TextSize = 11
-				sellBtn.Text = "Jual +" .. tostring(item.value)
-				sellBtn.ZIndex = 23
-				sellBtn.Parent = row
-				addCorner(sellBtn, 7)
-				sellBtn.Activated:Connect(function()
-					shopAction:FireServer("SellKeepnetOne", idx)
+				local holdBtn = Instance.new("TextButton")
+				holdBtn.AnchorPoint = Vector2.new(1, 0.5)
+				holdBtn.Position = UDim2.new(1, -106, 0.5, 0)
+				holdBtn.Size = UDim2.new(0, 86, 0, 34)
+				holdBtn.BackgroundColor3 = Color3.fromRGB(54, 122, 182)
+				holdBtn.TextColor3 = Color3.new(1, 1, 1)
+				holdBtn.Font = Enum.Font.GothamBold
+				holdBtn.TextSize = 11
+				holdBtn.Text = "✋ Pegang"
+				holdBtn.ZIndex = 23
+				holdBtn.Parent = row
+				addCorner(holdBtn, 7)
+				holdBtn.Activated:Connect(function()
+					shopAction:FireServer("HoldFishFromKeepnet", idx)
+					modalFrame.Visible = false
+					if bukaMenu then bukaMenu.Value = "" end
 				end)
+
+				local rightBtn = Instance.new("TextButton")
+				rightBtn.AnchorPoint = Vector2.new(1, 0.5)
+				rightBtn.Position = UDim2.new(1, -10, 0.5, 0)
+				rightBtn.Size = UDim2.new(0, 90, 0, 34)
+				rightBtn.TextColor3 = Color3.new(1, 1, 1)
+				rightBtn.Font = Enum.Font.GothamBold
+				rightBtn.TextSize = 11
+				rightBtn.ZIndex = 23
+				rightBtn.Parent = row
+				addCorner(rightBtn, 7)
+
+				if isAtShop then
+					rightBtn.BackgroundColor3 = Color3.fromRGB(40, 138, 86)
+					rightBtn.Text = "Jual +" .. tostring(item.value)
+					rightBtn.Activated:Connect(function()
+						shopAction:FireServer("SellKeepnetOne", idx)
+					end)
+				else
+					rightBtn.BackgroundColor3 = Color3.fromRGB(132, 68, 56)
+					rightBtn.Text = "🌊 Lepas"
+					rightBtn.Activated:Connect(function()
+						shopAction:FireServer("DiscardKeepnetOne", idx)
+					end)
+				end
 			end
 		end
 
@@ -1034,9 +1111,7 @@ local function renderModalContent()
 			local baitNames = {}
 			for _, bid in ipairs(fish.preferredBaits) do
 				local bs = FishingCatalog.BAITS_BY_ID[bid]
-				if bs then
-					table.insert(baitNames, bs.name)
-				end
+				if bs then table.insert(baitNames, bs.name) end
 			end
 
 			local sub = Instance.new("TextLabel")
@@ -1085,25 +1160,11 @@ if bukaMenu then
 end
 
 modalCloseBtn.Activated:Connect(closeModal)
-btnToko.Activated:Connect(function()
-	if modalFrame.Visible and activeModalKind == "mancing_toko" then
+btnEmber.Activated:Connect(function()
+	if modalFrame.Visible and activeModalKind == "mancing_ember" then
 		closeModal()
 	else
-		openModal("mancing_toko")
-	end
-end)
-btnRakit.Activated:Connect(function()
-	if modalFrame.Visible and activeModalKind == "mancing_rakit" then
-		closeModal()
-	else
-		openModal("mancing_rakit")
-	end
-end)
-btnKeramba.Activated:Connect(function()
-	if modalFrame.Visible and activeModalKind == "mancing_keramba" then
-		closeModal()
-	else
-		openModal("mancing_keramba")
+		openModal("mancing_ember")
 	end
 end)
 btnIkan.Activated:Connect(function()
@@ -1114,50 +1175,20 @@ btnIkan.Activated:Connect(function()
 	end
 end)
 
-muteBtn.Activated:Connect(function()
-	isMuted = not isMuted
-	muteBtn.Text = isMuted and "🔇" or "🔊"
-	if isMuted then
-		if sounds.WaterAmbience then sounds.WaterAmbience.Volume = 0 end
-		if sounds.RainLoop then sounds.RainLoop.Volume = 0 end
-	end
-end)
-
-weatherBtn.Activated:Connect(function()
-	local cur = cuacaValue.Value
-	local nextW = FishingCatalog.WEATHER_ORDER[1]
-	for i, wid in ipairs(FishingCatalog.WEATHER_ORDER) do
-		if wid == cur then
-			nextW = FishingCatalog.WEATHER_ORDER[(i % #FishingCatalog.WEATHER_ORDER) + 1]
-			break
-		end
-	end
-	setWeatherEvent:FireServer(nextW)
-	local cfg = FishingCatalog.WEATHERS[nextW]
-	showToast("Cuaca diubah ke: " .. (cfg and cfg.label or nextW), "info")
-end)
-
+-- Interaksi 3D Prompt di Pondok Toko Pancing
 ProximityPromptService.PromptTriggered:Connect(function(prompt, plr)
-	if plr ~= player then
-		return
-	end
+	if plr ~= player then return end
 	if prompt.Name == "MancingTokoPrompt" then
 		openModal("mancing_toko")
 	elseif prompt.Name == "MancingRakitPrompt" then
 		openModal("mancing_rakit")
-	elseif prompt.Name == "MancingKerambaPrompt" then
-		openModal("mancing_keramba")
+	elseif prompt.Name == "MancingJualPrompt" then
+		openModal("mancing_jual")
 	end
 end)
 
--- ===== VISUAL 3D JORAN, REEL, PELAMPUNG, TALI BEAM & IKAN =====
-local rodModel: Model? = nil
-local rodBaseWeld: Weld? = nil
-local rodTipAtt: Attachment? = nil
-local reelCrank: BasePart? = nil
-local reelCrankWeld: Weld? = nil
+-- ===== VISUAL 3D PELAMPUNG, TALI BEAM, & IKAN =====
 local bobberPart: Part? = nil
-local bobberAtt: Attachment? = nil
 local lineBeam: Beam? = nil
 local fish3DModel: Model? = nil
 local fishTailWeld: Weld? = nil
@@ -1166,137 +1197,9 @@ local splashEmitter: ParticleEmitter? = nil
 local function destroyCastVisuals()
 	if lineBeam then lineBeam:Destroy() lineBeam = nil end
 	if bobberPart then bobberPart:Destroy() bobberPart = nil end
-	bobberAtt = nil
 	splashEmitter = nil
 	if fish3DModel then fish3DModel:Destroy() fish3DModel = nil end
 	fishTailWeld = nil
-end
-
-local function rebuildRodVisual()
-	if rodModel then
-		rodModel:Destroy()
-		rodModel = nil
-		rodBaseWeld = nil
-		rodTipAtt = nil
-		reelCrank = nil
-		reelCrankWeld = nil
-	end
-
-	if not currentProfile or not currentProfile.rig then
-		return
-	end
-	local rodSpec = currentProfile.rig.rodId and FishingCatalog.RODS_BY_ID[currentProfile.rig.rodId]
-	local reelSpec = currentProfile.rig.reelId and FishingCatalog.REELS_BY_ID[currentProfile.rig.reelId]
-	local lineSpec = currentProfile.rig.lineId and FishingCatalog.LINES_BY_ID[currentProfile.rig.lineId]
-	if not rodSpec then
-		return
-	end
-
-	local char = player.Character
-	if not char then
-		return
-	end
-	local hand = (char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm")) :: BasePart?
-	if not hand then
-		return
-	end
-
-	local model = Instance.new("Model")
-	model.Name = "JoranPancing3D"
-	model.Parent = char
-
-	local handle = Instance.new("Part")
-	handle.Name = "GagangJoran"
-	handle.Size = Vector3.new(0.18, 0.18, 1.4)
-	handle.Color = Color3.fromRGB(142, 98, 60)
-	handle.Material = Enum.Material.Wood
-	handle.CanCollide = false
-	handle.Massless = true
-	handle.Parent = model
-
-	local weld = Instance.new("Weld")
-	weld.Part0 = hand
-	weld.Part1 = handle
-	weld.C0 = CFrame.new(0, -0.15, -0.45) * CFrame.Angles(math.rad(-25), 0, 0)
-	weld.Parent = handle
-
-	local shaftLen = 4.6 + (rodSpec.tier - 1) * 0.65
-	local shaft = Instance.new("Part")
-	shaft.Name = "BatangJoran"
-	shaft.Size = Vector3.new(0.08, 0.08, shaftLen)
-	shaft.Color = rodSpec.color
-	shaft.Material = Enum.Material.SmoothPlastic
-	shaft.CanCollide = false
-	shaft.Massless = true
-	shaft.Parent = model
-
-	local sw = Instance.new("Weld")
-	sw.Part0 = handle
-	sw.Part1 = shaft
-	sw.C0 = CFrame.new(0, 0.04, -(0.7 + shaftLen / 2))
-	sw.Parent = shaft
-
-	local tipPart = Instance.new("Part")
-	tipPart.Name = "UjungJoran"
-	tipPart.Size = Vector3.new(0.05, 0.05, 0.12)
-	tipPart.Color = Color3.fromRGB(255, 110, 75)
-	tipPart.Material = Enum.Material.Neon
-	tipPart.CanCollide = false
-	tipPart.Massless = true
-	tipPart.Parent = model
-
-	local tw = Instance.new("Weld")
-	tw.Part0 = shaft
-	tw.Part1 = tipPart
-	tw.C0 = CFrame.new(0, 0, -shaftLen / 2 - 0.05)
-	tw.Parent = tipPart
-
-	local att = Instance.new("Attachment")
-	att.Name = "TipAttachment"
-	att.Parent = tipPart
-
-	if reelSpec then
-		local reelBody = Instance.new("Part")
-		reelBody.Name = "ReelBody"
-		reelBody.Shape = Enum.PartType.Cylinder
-		reelBody.Size = Vector3.new(0.28, 0.34, 0.34)
-		reelBody.Color = reelSpec.color
-		reelBody.Material = Enum.Material.Metal
-		reelBody.CanCollide = false
-		reelBody.Massless = true
-		reelBody.Parent = model
-
-		local rw = Instance.new("Weld")
-		rw.Part0 = handle
-		rw.Part1 = reelBody
-		rw.C0 = CFrame.new(0, -0.22, -0.45)
-		rw.Parent = reelBody
-
-		local crank = Instance.new("Part")
-		crank.Name = "ReelCrank"
-		crank.Size = Vector3.new(0.24, 0.06, 0.06)
-		crank.Color = Color3.fromRGB(230, 234, 240)
-		crank.Material = Enum.Material.Metal
-		crank.CanCollide = false
-		crank.Massless = true
-		crank.Parent = model
-
-		local cw = Instance.new("Weld")
-		cw.Part0 = reelBody
-		cw.Part1 = crank
-		cw.C0 = CFrame.new(0.18, 0, 0)
-		cw.Parent = crank
-
-		reelCrank = crank
-		reelCrankWeld = cw
-	end
-
-	-- Simpan warna tali ke atribut model
-	model:SetAttribute("LineColor", lineSpec and lineSpec.color or Color3.fromRGB(210, 234, 245))
-
-	rodModel = model
-	rodBaseWeld = weld
-	rodTipAtt = att
 end
 
 local function spawnBobberAndLine(targetPos: Vector3)
@@ -1339,16 +1242,19 @@ local function spawnBobberAndLine(targetPos: Vector3)
 	splash.Acceleration = Vector3.new(0, -24, 0)
 	splash.Parent = bob
 
-	if rodTipAtt then
+	local rodTool = getEquippedRodTool()
+	local ujung = rodTool and rodTool:FindFirstChild("UjungJoran")
+	local rodTipAtt = ujung and ujung:FindFirstChild("TipAttachment")
+	if rodTipAtt and rodTipAtt:IsA("Attachment") then
 		local beam = Instance.new("Beam")
 		beam.Attachment0 = rodTipAtt
 		beam.Attachment1 = bAtt
-		beam.Width0 = 0.035
-		beam.Width1 = 0.035
+		beam.Width0 = 0.038
+		beam.Width1 = 0.038
 		beam.Segments = 14
 		beam.CurveSize0 = -1.2
 		beam.CurveSize1 = -0.6
-		local col = rodModel and rodModel:GetAttribute("LineColor")
+		local col = rodTool:GetAttribute("LineColor")
 		beam.Color = ColorSequence.new(typeof(col) == "Color3" and col or Color3.fromRGB(215, 238, 250))
 		beam.FaceCamera = true
 		beam.Parent = bob
@@ -1356,69 +1262,138 @@ local function spawnBobberAndLine(targetPos: Vector3)
 	end
 
 	bobberPart = bob
-	bobberAtt = bAtt
 	splashEmitter = splash
 	splash:Emit(16)
 end
 
 local function spawnFightingFish3D(fishInfo: any)
-	if fish3DModel then
-		fish3DModel:Destroy()
-	end
-	local sc = tonumber(fishInfo.sizeScale) or 1.0
-	local c = fishInfo.color or { 220, 120, 80 }
-	local col = Color3.fromRGB(c[1] or 220, c[2] or 120, c[3] or 80)
-
-	local fm = Instance.new("Model")
-	fm.Name = "IkanTerpancing3D"
-	fm.Parent = workspace
-
-	local body = Instance.new("Part")
-	body.Name = "Body"
-	body.Size = Vector3.new(0.65 * sc, 0.85 * sc, 1.8 * sc)
-	body.Color = col
-	body.Material = Enum.Material.SmoothPlastic
-	body.Anchored = true
-	body.CanCollide = false
+	if fish3DModel then fish3DModel:Destroy() end
+	local fm, body, tailWeld = FishModelBuilder.BuildFishModel(fishInfo, tonumber(fishInfo.weightKg) or 1.0, true)
 	body.Position = bobberPos - Vector3.new(0, 0.9, 0)
-	body.Parent = fm
-
-	local mesh = Instance.new("SpecialMesh")
-	mesh.MeshType = Enum.MeshType.Sphere
-	mesh.Parent = body
-
-	local tail = Instance.new("Part")
-	tail.Name = "Tail"
-	tail.Size = Vector3.new(0.18 * sc, 0.7 * sc, 0.75 * sc)
-	tail.Color = col:Lerp(Color3.new(1, 1, 1), 0.25)
-	tail.Material = Enum.Material.SmoothPlastic
-	tail.CanCollide = false
-	tail.Massless = true
-	tail.Parent = fm
-
-	local tw = Instance.new("Weld")
-	tw.Part0 = body
-	tw.Part1 = tail
-	tw.C0 = CFrame.new(0, 0, 0.95 * sc)
-	tw.Parent = tail
-
-	fm.PrimaryPart = body
+	fm.Parent = workspace
 	fish3DModel = fm
-	fishTailWeld = tw
+	fishTailWeld = tailWeld
+end
+
+-- ===== ANIMASI KARAKTER R6 & R15 SAAT MEMANCING & MEMEGANG IKAN =====
+local animRig = nil :: { char: Model, isR15: boolean, joints: { [string]: { m: Motor6D, base: CFrame } } }?
+
+local function restoreAnimJoints()
+	if not animRig then return end
+	for _, info in pairs(animRig.joints) do
+		if info.m and info.m.Parent then
+			info.m.C0 = info.base
+		end
+	end
+end
+
+local function ensureAnimRig(char: Model)
+	if animRig and animRig.char == char then
+		return animRig
+	end
+	restoreAnimJoints()
+	animRig = nil
+
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if not hum then return nil end
+
+	local joints = {}
+	local function add(key: string, m: Instance?)
+		if m and m:IsA("Motor6D") then
+			joints[key] = { m = m, base = m.C0 }
+		end
+	end
+
+	local isR15 = (hum.RigType == Enum.HumanoidRigType.R15)
+	if isR15 then
+		local uTorso = char:FindFirstChild("UpperTorso")
+		local rUpper = char:FindFirstChild("RightUpperArm")
+		local lUpper = char:FindFirstChild("LeftUpperArm")
+		local rLow = char:FindFirstChild("RightLowerArm")
+		local lLow = char:FindFirstChild("LeftLowerArm")
+		add("Waist", uTorso and uTorso:FindFirstChild("Waist"))
+		add("RShoulder", rUpper and rUpper:FindFirstChild("RightShoulder"))
+		add("LShoulder", lUpper and lUpper:FindFirstChild("LeftShoulder"))
+		add("RElbow", rLow and rLow:FindFirstChild("RightElbow"))
+		add("LElbow", lLow and lLow:FindFirstChild("LeftElbow"))
+	else
+		local torso = char:FindFirstChild("Torso")
+		add("RShoulder", torso and torso:FindFirstChild("Right Shoulder"))
+		add("LShoulder", torso and torso:FindFirstChild("Left Shoulder"))
+	end
+
+	animRig = { char = char, isR15 = isR15, joints = joints }
+	return animRig
+end
+
+local function applyPose(char: Model, poseName: string, extraVal: number?)
+	local rig = ensureAnimRig(char)
+	if not rig then return end
+	local j = rig.joints
+	local t = os.clock()
+
+	if poseName == "none" then
+		restoreAnimJoints()
+		return
+	end
+
+	local rPitch, rRoll, lPitch, lRoll, waistPitch = 0, 0, 0, 0, 0
+	if poseName == "holdRod" then
+		rPitch = math.rad(38 + math.sin(t * 1.8) * 2)
+		lPitch = math.rad(16)
+	elseif poseName == "charging" then
+		local p = (extraVal or 50) / 100
+		rPitch = math.rad(135 * p + 25)
+		waistPitch = math.rad(14 * p)
+		lPitch = math.rad(28)
+	elseif poseName == "casting" then
+		rPitch = math.rad(15)
+		waistPitch = math.rad(-16)
+	elseif poseName == "bite" then
+		rPitch = math.rad(95)
+		waistPitch = math.rad(18)
+	elseif poseName == "fighting" then
+		local load = (extraVal or 30) / 100
+		local pump = math.sin(t * 7.5) * math.rad(8 + load * 10)
+		rPitch = math.rad(55 + load * 28) + pump
+		lPitch = math.rad(45 + load * 22) + pump * 0.6
+		rRoll = math.rad(12)
+		lRoll = math.rad(-16)
+		waistPitch = math.rad(14 + load * 12)
+	elseif poseName == "holdFish" then
+		local w = extraVal or 1
+		if w >= 5 then
+			-- Ikan besar: pegang tinggi bangga pakai kedua tangan!
+			rPitch = math.rad(68)
+			lPitch = math.rad(68)
+			rRoll = math.rad(16)
+			lRoll = math.rad(-16)
+		else
+			rPitch = math.rad(52)
+			rRoll = math.rad(8)
+		end
+	end
+
+	if rig.isR15 then
+		if j.RShoulder then j.RShoulder.m.C0 = j.RShoulder.base * CFrame.Angles(rPitch, 0, -rRoll) end
+		if j.LShoulder then j.LShoulder.m.C0 = j.LShoulder.base * CFrame.Angles(lPitch, 0, -lRoll) end
+		if j.RElbow then j.RElbow.m.C0 = j.RElbow.base * CFrame.Angles(math.rad(24), 0, 0) end
+		if j.LElbow then j.LElbow.m.C0 = j.LElbow.base * CFrame.Angles(math.rad(20), 0, 0) end
+		if j.Waist then j.Waist.m.C0 = j.Waist.base * CFrame.Angles(waistPitch, 0, 0) end
+	else
+		if j.RShoulder then j.RShoulder.m.C0 = j.RShoulder.base * CFrame.Angles(0, 0, rPitch) end
+		if j.LShoulder then j.LShoulder.m.C0 = j.LShoulder.base * CFrame.Angles(0, 0, -lPitch) end
+	end
 end
 
 -- ===== DETEKSI AIR DANAU / LAUT =====
 local function findWaterLandingPoint(distStuds: number): (boolean, Vector3)
 	local char = player.Character
 	local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not hrp then
-		return false, Vector3.zero
-	end
+	if not hrp then return false, Vector3.zero end
 
 	local forward = Vector3.new(hrp.CFrame.LookVector.X, 0, hrp.CFrame.LookVector.Z)
-	if forward.Magnitude < 0.01 then
-		forward = Vector3.new(0, 0, -1)
-	end
+	if forward.Magnitude < 0.01 then forward = Vector3.new(0, 0, -1) end
 	forward = forward.Unit
 
 	local targetXZ = hrp.Position + forward * distStuds
@@ -1431,52 +1406,53 @@ local function findWaterLandingPoint(distStuds: number): (boolean, Vector3)
 	if hit and hit.Material == Enum.Material.Water then
 		return true, Vector3.new(hit.Position.X, hit.Position.Y + 0.05, hit.Position.Z)
 	end
-
-	-- Fallback: cek apakah dekat permukaan air danau/laut Peta (Y = -1.5)
-	if (hit == nil or hit.Position.Y < -1.2) then
+	if hit == nil or hit.Position.Y < -1.2 then
 		return true, Vector3.new(targetXZ.X, -1.45, targetXZ.Z)
 	end
-
 	return false, hit.Position
 end
 
--- ===== LOGIKA MEMANCING CLIENT =====
-local function updateMainButtonUI()
+-- ===== UI STATE UPDATE =====
+local function updateActionVisibility()
+	local holdingRod = getEquippedRodTool() ~= nil
+	local showMain = (holdingRod and isRigReady) or (fishState ~= "idle" and fishState ~= "result")
+	mainActionBtn.Visible = showMain
+
 	if not isRigReady then
-		mainActionBtn.BackgroundColor3 = Color3.fromRGB(168, 96, 36)
-		mainActionBtn.Text = "🔧 RAKIT PANCING (" .. tostring(5 - #missingParts) .. "/5)"
-		rigStatusLbl.BackgroundColor3 = Color3.fromRGB(108, 48, 38)
-		rigStatusLbl.TextColor3 = Color3.fromRGB(255, 200, 175)
-		rigStatusLbl.Text = "⚠️ Belum Rakit (" .. tostring(5 - #missingParts) .. "/5)"
+		rigStatusBtn.BackgroundColor3 = Color3.fromRGB(116, 52, 42)
+		rigStatusBtn.TextColor3 = Color3.fromRGB(255, 205, 180)
+		rigStatusBtn.Text = "📍 Ke Toko Pancing (Rakit " .. tostring(5 - #missingParts) .. "/5)"
 	else
 		local baitId = currentProfile and currentProfile.rig and currentProfile.rig.baitId
 		local qty = (baitId and currentProfile.baitInventory and tonumber(currentProfile.baitInventory[baitId])) or 0
-		rigStatusLbl.BackgroundColor3 = Color3.fromRGB(28, 88, 60)
-		rigStatusLbl.TextColor3 = Color3.fromRGB(170, 255, 205)
-		rigStatusLbl.Text = "✅ Siap • Umpan x" .. tostring(qty)
+		rigStatusBtn.BackgroundColor3 = Color3.fromRGB(28, 92, 62)
+		rigStatusBtn.TextColor3 = Color3.fromRGB(175, 255, 210)
+		rigStatusBtn.Text = holdingRod and ("🎣 Umpan: x" .. tostring(qty) .. " • Siap") or ("✅ Joran Siap • Equip di Hotbar")
+	end
 
-		if fishState == "idle" then
-			mainActionBtn.BackgroundColor3 = Color3.fromRGB(26, 132, 162)
-			mainActionBtn.Text = "🎣 TAHAN [F] / KLIK LEMPAR"
-		elseif fishState == "charging" then
-			mainActionBtn.BackgroundColor3 = Color3.fromRGB(214, 146, 42)
-			mainActionBtn.Text = "⚡ LEPASKAN UNTUK LEMPAR!"
-		elseif fishState == "waiting" then
-			mainActionBtn.BackgroundColor3 = Color3.fromRGB(54, 72, 96)
-			mainActionBtn.Text = "⏳ MENUNGGU GIGITAN... (Klik Batal)"
-		elseif fishState == "bite" then
-			mainActionBtn.BackgroundColor3 = Color3.fromRGB(224, 68, 52)
-			mainActionBtn.Text = "⚡ IKAN MENYAMBAR! TARIK (F)"
-		elseif fishState == "fighting" then
-			mainActionBtn.BackgroundColor3 = Color3.fromRGB(40, 148, 92)
-			mainActionBtn.Text = "🔄 TAHAN [F] / KLIK GULUNG"
-		end
+	btnEmber.Text = string.format("🪣 %.1f / %.0f kg", bucketWeightKg, bucketMaxKg)
+
+	if fishState == "idle" then
+		mainActionBtn.BackgroundColor3 = Color3.fromRGB(26, 132, 162)
+		mainActionBtn.Text = "🎣 TAHAN [F] / KLIK LEMPAR"
+	elseif fishState == "charging" then
+		mainActionBtn.BackgroundColor3 = Color3.fromRGB(214, 146, 42)
+		mainActionBtn.Text = "⚡ LEPASKAN UNTUK LEMPAR!"
+	elseif fishState == "waiting" or fishState == "casting" then
+		mainActionBtn.BackgroundColor3 = Color3.fromRGB(54, 72, 96)
+		mainActionBtn.Text = "⏳ MENUNGGU GIGITAN... (Klik Batal)"
+	elseif fishState == "bite" then
+		mainActionBtn.BackgroundColor3 = Color3.fromRGB(224, 68, 52)
+		mainActionBtn.Text = "⚡ IKAN MENYAMBAR! TARIK [F]"
+	elseif fishState == "fighting" then
+		mainActionBtn.BackgroundColor3 = Color3.fromRGB(40, 148, 92)
+		mainActionBtn.Text = "🔄 TAHAN [F] / KLIK GULUNG"
 	end
 end
 
 local function adjustDrag(delta: number)
 	fightData.dragPct = math.clamp(fightData.dragPct + delta, 10, 100)
-	dragLbl.Text = string.format("Rem Reel (Drag): %d%%", fightData.dragPct)
+	dragLbl.Text = string.format("Rem Reel: %d%%", fightData.dragPct)
 end
 
 btnDragDown.Activated:Connect(function() adjustDrag(-10) end)
@@ -1488,20 +1464,25 @@ local function resetToIdle()
 	powerBarBg.Visible = false
 	fightPanel.Visible = false
 	destroyCastVisuals()
-	updateMainButtonUI()
+	updateActionVisibility()
 end
 
 local function startCastWithPower(pct: number)
 	if not isRigReady or not currentProfile or not currentProfile.rig then
-		openModal("mancing_rakit")
-		showToast("Rakit semua 5 komponen di Meja Rakit sebelum memancing!", "error")
+		showToast("Kunjungi Toko Pancing untuk melengkapi & merakit 5 komponen!", "error")
+		resetToIdle()
+		return
+	end
+	if not getEquippedRodTool() then
+		showToast("Pegang '🎣 Joran Pancing' dari hotbar bawah terlebih dahulu!", "error")
+		resetToIdle()
 		return
 	end
 
 	local rodSpec = FishingCatalog.RODS_BY_ID[currentProfile.rig.rodId]
 	local maxDist = rodSpec and rodSpec.maxCastDistance or 28
 	local castDistM = math.max(5, math.round(maxDist * math.clamp(pct / 100, 0.2, 1.0)))
-	local castStuds = castDistM * 2.2 -- skala nyaman ke danau Roblox
+	local castStuds = castDistM * 2.2
 
 	local isWater, landPos = findWaterLandingPoint(castStuds)
 	if not isWater then
@@ -1515,16 +1496,20 @@ local function startCastWithPower(pct: number)
 	castOriginWorld = hrp and hrp.Position or landPos
 	bobberPos = landPos
 
+	fishState = "casting"
+	castAnimTimer = 0.35
 	playOneShot("CastWhoosh", 1.05, 0.4)
+	updateActionVisibility()
+
 	task.delay(0.32, function()
-		if fishState == "waiting" or fishState == "bite" then
+		if fishState == "casting" or fishState == "waiting" then
+			fishState = "waiting"
 			playOneShot("Splash", 1.0, 0.45)
 			spawnBobberAndLine(bobberPos)
+			updateActionVisibility()
 		end
 	end)
 
-	fishState = "waiting"
-	updateMainButtonUI()
 	fishingAction:FireServer("Cast", { distanceM = castDistM })
 end
 
@@ -1542,26 +1527,23 @@ local function startFightWithPendingFish()
 	fightData.maxStamina = fightData.stamina
 	fightData.mood = "Menarik"
 	fightData.moodTimer = 2.2
-	fightData.surgePhase = 0
 
 	spawnFightingFish3D(pendingFish)
-	if splashEmitter then
-		splashEmitter:Emit(24)
-	end
+	if splashEmitter then splashEmitter:Emit(24) end
 	playOneShot("Splash", 0.85, 0.55)
 
 	fightPanel.Visible = true
 	fightHeader.Text = string.format("🐟 %s — %.1f m", pendingFish.name, fightData.distanceM)
-	updateMainButtonUI()
+	updateActionVisibility()
 end
 
 local function pressActionStart()
-	if modalFrame.Visible or catchModal.Visible then
+	if modalFrame.Visible or catchModal.Visible then return end
+	if not getEquippedRodTool() and fishState == "idle" then
 		return
 	end
 	if not isRigReady then
-		openModal("mancing_rakit")
-		showToast("Lengkapi 5 komponen (Tongkat, Reel, Tali, Kail, Umpan) dulu!", "error")
+		showToast("Kunjungi Toko Pancing di sebelah kiri dermaga untuk merakit joran!", "error")
 		return
 	end
 
@@ -1571,8 +1553,8 @@ local function pressActionStart()
 		chargeDir = 1
 		isHoldingAction = true
 		powerBarBg.Visible = true
-		updateMainButtonUI()
-	elseif fishState == "waiting" then
+		updateActionVisibility()
+	elseif fishState == "waiting" or fishState == "casting" then
 		fishingAction:FireServer("CancelCast")
 		showToast("Lemparan ditarik kembali.", "info")
 		resetToIdle()
@@ -1588,8 +1570,7 @@ local function pressActionEnd()
 	isHoldingAction = false
 	if fishState == "charging" then
 		powerBarBg.Visible = false
-		local finalPct = chargePower
-		startCastWithPower(finalPct)
+		startCastWithPower(chargePower)
 	end
 end
 
@@ -1597,9 +1578,7 @@ mainActionBtn.MouseButton1Down:Connect(pressActionStart)
 mainActionBtn.MouseButton1Up:Connect(pressActionEnd)
 
 UserInputService.InputBegan:Connect(function(input, gp)
-	if gp then
-		return
-	end
+	if gp then return end
 	if input.KeyCode == Enum.KeyCode.F then
 		pressActionStart()
 	elseif input.KeyCode == Enum.KeyCode.Q then
@@ -1615,40 +1594,39 @@ UserInputService.InputEnded:Connect(function(input)
 	end
 end)
 
--- Tombol hasil tangkapan
-btnCatchSell.Activated:Connect(function()
+btnCatchKeep.Activated:Connect(function()
+	fishingAction:FireServer("ResolveCatch", { outcome = "caught", mode = "keep" })
 	catchModal.Visible = false
-	fishingAction:FireServer("ResolveCatch", { outcome = "caught", mode = "sell" })
 	pendingFish = nil
 	resetToIdle()
 end)
 
-btnCatchKeep.Activated:Connect(function()
+btnCatchHold.Activated:Connect(function()
+	fishingAction:FireServer("ResolveCatch", { outcome = "caught", mode = "hold" })
 	catchModal.Visible = false
-	fishingAction:FireServer("ResolveCatch", { outcome = "caught", mode = "keep" })
+	pendingFish = nil
+	resetToIdle()
+end)
+
+btnCatchRelease.Activated:Connect(function()
+	fishingAction:FireServer("ResolveCatch", { outcome = "caught", mode = "release" })
+	catchModal.Visible = false
 	pendingFish = nil
 	resetToIdle()
 end)
 
 -- ===== SYNC SERVER =====
 stateSync.OnClientEvent:Connect(function(data)
-	if type(data) ~= "table" then
-		return
-	end
-	if data.coins ~= nil then
-		currentCoins = tonumber(data.coins) or currentCoins
-	end
-	if data.profile then
-		currentProfile = data.profile
-	end
+	if type(data) ~= "table" then return end
+	if data.coins ~= nil then currentCoins = tonumber(data.coins) or currentCoins end
+	if data.profile then currentProfile = data.profile end
 	isRigReady = data.rigReady == true
 	missingParts = data.missingParts or {}
+	bucketWeightKg = tonumber(data.bucketWeightKg) or 0
+	bucketMaxKg = tonumber(data.bucketMaxKg) or 15.0
+	bucketName = tostring(data.bucketName or bucketName)
 
-	if currentProfile then
-		btnKeramba.Text = "🧺 Keramba (" .. #currentProfile.keepnet .. ")"
-	end
-	rebuildRodVisual()
-	updateMainButtonUI()
+	updateActionVisibility()
 	if modalFrame.Visible then
 		renderModalContent()
 	end
@@ -1659,27 +1637,31 @@ end)
 
 fishingAction.OnClientEvent:Connect(function(kind: string, payload: any)
 	if kind == "CastRejected" then
-		showToast(tostring(payload and payload.message or "Rakit pancing belum lengkap!"), "error")
+		showToast(tostring(payload and payload.message or "Rakit pancing dulu di Toko Pancing!"), "error")
 		resetToIdle()
-		openModal("mancing_rakit")
+	elseif kind == "BucketFull" then
+		-- Buka kembali modal hasil agar pemain bisa pilih Pegang / Lepas, atau buka Ember
+		if pendingFish then
+			fishState = "result"
+			catchModal.Visible = true
+		end
 	elseif kind == "CastAccepted" then
 		pendingFish = payload.fish
 		local delaySec = tonumber(payload.biteDelay) or 4.0
 		task.delay(delaySec, function()
-			if fishState == "waiting" and pendingFish then
+			if (fishState == "waiting" or fishState == "casting") and pendingFish then
 				fishState = "bite"
 				fightData.biteDeadline = os.clock() + 4.5
 				playOneShot("BiteChime", 1.15, 0.55)
 				playOneShot("Splash", 1.1, 0.4)
 				if splashEmitter then splashEmitter:Emit(18) end
 				showToast("⚡ GIGITAN! Segera tekan [F] / TARIK!", "info")
-				updateMainButtonUI()
+				updateActionVisibility()
 			end
 		end)
 	end
 end)
 
--- Sync koin global jika AFK coin atau Donasi berubah
 player:GetAttributeChangedSignal("Coins"):Connect(function()
 	currentCoins = tonumber(player:GetAttribute("Coins")) or currentCoins
 	if modalFrame.Visible then
@@ -1687,110 +1669,67 @@ player:GetAttributeChangedSignal("Coins"):Connect(function()
 	end
 end)
 
-player.CharacterAdded:Connect(function()
-	task.wait(0.8)
-	rebuildRodVisual()
+-- Awasi perubahan Tool yang dipegang di karakter
+local function hookCharacter(char: Model)
+	char.ChildAdded:Connect(function(ch)
+		if ch:IsA("Tool") then
+			updateActionVisibility()
+		end
+	end)
+	char.ChildRemoved:Connect(function(ch)
+		if ch:IsA("Tool") then
+			if ch:GetAttribute("IsFishingRodTool") and fishState ~= "idle" and fishState ~= "result" then
+				fishingAction:FireServer("CancelCast")
+				resetToIdle()
+			else
+				updateActionVisibility()
+			end
+		end
+	end)
+	updateActionVisibility()
+end
+
+if player.Character then
+	hookCharacter(player.Character)
+end
+player.CharacterAdded:Connect(function(char)
+	task.wait(0.3)
+	hookCharacter(char)
 	resetToIdle()
 end)
 
--- ===== EFEK HUJAN LOKAL & PETIR CUACA DINAMIS =====
-local function updateWeatherBadge()
-	local w = FishingCatalog.WEATHERS[cuacaValue.Value] or FishingCatalog.WEATHERS.Cerah
-	weatherBtn.Text = w.icon .. " " .. w.id
-end
-updateWeatherBadge()
-cuacaValue.Changed:Connect(updateWeatherBadge)
-
-local thunderTimer = 0
+-- ===== LOOP REAL-TIME (CHARGE, FIGHT PHYSICS, ANIMASI R6/R15, LENTURAN JORAN, MODEL IKAN) =====
 local reelSfxTimer = 0
 local splashFightTimer = 0
 
-local rainPart: Part? = nil
-local rainEmitter: ParticleEmitter? = nil
-
-local function ensureRainAttachment()
-	if rainPart and rainPart.Parent then
-		return
-	end
-	local p = Instance.new("Part")
-	p.Name = "CuacaMancingRainBox"
-	p.Size = Vector3.new(45, 1, 45)
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.Transparency = 1
-	p.Parent = workspace
-
-	local em = Instance.new("ParticleEmitter")
-	em.Rate = 0
-	em.Lifetime = NumberRange.new(0.7, 1.0)
-	em.Speed = NumberRange.new(48, 60)
-	em.EmissionDirection = Enum.NormalId.Bottom
-	em.Size = NumberSequence.new(0.14)
-	em.Squash = NumberSequence.new(3.2)
-	em.Color = ColorSequence.new(Color3.fromRGB(200, 224, 245))
-	em.Transparency = NumberSequence.new(0.35)
-	em.Parent = p
-
-	rainPart = p
-	rainEmitter = em
-end
-
--- ===== LOOP REAL-TIME (CHARGE, FIGHT PHYSICS, ROD FLEX, 3D FISH, SUARA AIR & CUACA) =====
 RunService.RenderStepped:Connect(function(dt)
 	dt = math.min(dt, 0.05)
-	local cam = workspace.CurrentCamera
 	local char = player.Character
-	local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local wCfg = FishingCatalog.WEATHERS[cuacaValue.Value] or FishingCatalog.WEATHERS.Cerah
+	local rodTool = getEquippedRodTool()
+	local heldFishTool = getEquippedHeldFish()
 
-	-- 1) Suara air & hujan dinamis berbasis jarak ke danau + cuaca
-	if not isMuted then
-		local pos = hrp and hrp.Position or (cam and cam.CFrame.Position or Vector3.zero)
-		local distToLake = (Vector2.new(pos.X, pos.Z) - Vector2.new(0, -166)).Magnitude
-		local waterVol = math.clamp(1 - (distToLake / 260), 0.08, 0.48) * (0.85 + wCfg.waveSize * 0.8)
-		if sounds.WaterAmbience then
-			sounds.WaterAmbience.Volume = waterVol
-		end
-		if sounds.RainLoop then
-			local targetRainVol = (wCfg.rainRate == 2) and 0.36 or ((wCfg.rainRate == 1) and 0.18 or 0)
-			sounds.RainLoop.Volume += (targetRainVol - sounds.RainLoop.Volume) * math.min(1, dt * 3)
-		end
-	end
-
-	-- 2) Partikel hujan di sekitar kamera (menghormati tag "Atap")
-	ensureRainAttachment()
-	if rainPart and rainEmitter and cam then
-		local camPos = cam.CFrame.Position
-		rainPart.Position = camPos + Vector3.new(0, 22, 0)
-		local underRoof = false
-		if wCfg.rainRate > 0 and hrp then
-			local rp = RaycastParams.new()
-			rp.FilterType = Enum.RaycastFilterType.Exclude
-			rp.FilterDescendantsInstances = { char }
-			local roofHit = workspace:Raycast(hrp.Position, Vector3.new(0, 25, 0), rp)
-			if roofHit and roofHit.Instance and CollectionService:HasTag(roofHit.Instance, "Atap") then
-				underRoof = true
-			end
-		end
-		rainEmitter.Rate = underRoof and 0 or (wCfg.rainRate == 2 and 340 or (wCfg.rainRate == 1 and 140 or 0))
-	end
-
-	-- 3) Kilat petir saat cuaca Badai
-	if wCfg.lightning then
-		thunderTimer += dt
-		if thunderTimer > 11 then
-			thunderTimer = math.random(-4, 2)
-			playOneShot("Thunder", math.random(92, 108) / 100, 0.5)
-			local orig = Lighting.Brightness
-			Lighting.Brightness = orig + 2.4
-			task.delay(0.12, function()
-				Lighting.Brightness = orig
-			end)
+	-- 1) Animasi karakter R6/R15 berdasarkan state
+	if char then
+		if fishState == "charging" then
+			applyPose(char, "charging", chargePower)
+		elseif fishState == "casting" then
+			castAnimTimer -= dt
+			applyPose(char, "casting")
+		elseif fishState == "bite" then
+			applyPose(char, "bite")
+		elseif fishState == "fighting" then
+			applyPose(char, "fighting", fightData.rodLoad)
+		elseif rodTool then
+			applyPose(char, "holdRod")
+		elseif heldFishTool then
+			local w = tonumber(heldFishTool:GetAttribute("HeldFishWeightKg")) or 1
+			applyPose(char, "holdFish", w)
+		else
+			applyPose(char, "none")
 		end
 	end
 
-	-- 4) Charge meter saat tahan lempar
+	-- 2) Charge lempar
 	if fishState == "charging" then
 		chargePower += chargeDir * dt * 95
 		if chargePower >= 100 then
@@ -1805,10 +1744,10 @@ RunService.RenderStepped:Connect(function(dt)
 		powerBarText.Text = string.format("DAYA LEMPAR: %d%%", math.round(chargePower))
 	end
 
-	-- 5) Animasi Pelampung menunggu atau bite
+	-- 3) Pelampung menunggu / menyambar
 	if bobberPart and (fishState == "waiting" or fishState == "bite") then
 		local t = os.clock()
-		local bobY = math.sin(t * 3.2) * (0.06 + wCfg.waveSize * 0.25)
+		local bobY = math.sin(t * 3.2) * 0.08
 		if fishState == "bite" then
 			bobY = -0.35 + math.sin(t * 22) * 0.14
 			if os.clock() > fightData.biteDeadline then
@@ -1821,9 +1760,8 @@ RunService.RenderStepped:Connect(function(dt)
 		bobberPart.Position = bobberPos + Vector3.new(0, bobY, 0)
 	end
 
-	-- 6) Simulasi Pertarungan Ikan gaya Fishing Planet
+	-- 4) Pertarungan Ikan & Tegangan Tali
 	if fishState == "fighting" and pendingFish and currentProfile and currentProfile.rig then
-		local rodSpec = FishingCatalog.RODS_BY_ID[currentProfile.rig.rodId]
 		local reelSpec = FishingCatalog.REELS_BY_ID[currentProfile.rig.reelId]
 		local lineSpec = FishingCatalog.LINES_BY_ID[currentProfile.rig.lineId]
 
@@ -1832,7 +1770,6 @@ RunService.RenderStepped:Connect(function(dt)
 		local reelSpeed = (reelSpec and reelSpec.retrieveSpeed) or 1.0
 		local fishForceKg = tonumber(pendingFish.fightStrength) or 3.0
 
-		-- Pergantian fase tarik ikan (Menarik / Berontak / Lelah)
 		fightData.moodTimer -= dt
 		if fightData.moodTimer <= 0 then
 			local r = math.random()
@@ -1859,7 +1796,6 @@ RunService.RenderStepped:Connect(function(dt)
 		fightData.tension += (targetTension - fightData.tension) * math.min(1, dt * 4.5)
 		fightData.rodLoad = math.clamp(fightData.tension * 0.92, 0, 100)
 
-		-- Jarak & Stamina
 		if isHoldingAction then
 			local pullGain = math.max(-1.2, (effectiveDragKg * 1.35 * reelSpeed - fishForceKg * moodMult * 0.55) * 0.95)
 			fightData.distanceM -= pullGain * dt
@@ -1870,8 +1806,13 @@ RunService.RenderStepped:Connect(function(dt)
 				reelSfxTimer = 0
 				playOneShot("ReelClick", 0.95 + (fightData.tension / 200), 0.28)
 			end
-			if reelCrankWeld then
-				reelCrankWeld.C0 = reelCrankWeld.C0 * CFrame.Angles(dt * 14, 0, 0)
+			if rodTool then
+				local reelBody = rodTool:FindFirstChild("ReelBody")
+				local crank = rodTool:FindFirstChild("ReelCrank")
+				local cw = crank and crank:FindFirstChild("CrankWeld")
+				if cw and cw:IsA("Weld") then
+					cw.C0 = cw.C0 * CFrame.Angles(dt * 14, 0, 0)
+				end
 			end
 		else
 			if fightData.mood == "Berontak" and effectiveDragKg < fishForceKg * moodMult then
@@ -1879,7 +1820,6 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 		end
 
-		-- Cek senar putus (>= 100%)
 		if fightData.tension >= 100 then
 			playOneShot("LineSnap", 1.0, 0.55)
 			fishingAction:FireServer("ResolveCatch", { outcome = "snapped", reason = "💥 TALI PUTUS! Kurangi Rem Reel (Q) saat ikan berontak!" })
@@ -1888,28 +1828,29 @@ RunService.RenderStepped:Connect(function(dt)
 			return
 		end
 
-		-- Cek ikan berhasil mendarat!
 		if fightData.distanceM <= 1.2 then
 			playOneShot("CatchFanfare", 1.0, 0.55)
 			fightPanel.Visible = false
 			destroyCastVisuals()
 			fishState = "result"
-			updateMainButtonUI()
+			updateActionVisibility()
 
 			local rCol = FishingCatalog.RARITY_COLORS[pendingFish.rarity] or Color3.fromRGB(255, 210, 90)
 			catchStroke.Color = rCol
+			local nextTotal = bucketWeightKg + (tonumber(pendingFish.weightKg) or 0)
 			catchInfo.Text = string.format(
-				"%s\nKelangkaan: %s\nBerat: %.2f kg\nPerkiraan Harga: %d Sen",
+				"%s\nKelangkaan: %s\nBerat: %.2f kg (Nilai Toko: %d Sen)\nEmber: %.2f / %.1f kg",
 				pendingFish.name,
 				pendingFish.rarity,
 				tonumber(pendingFish.weightKg) or 0,
-				tonumber(pendingFish.value) or 0
+				tonumber(pendingFish.value) or 0,
+				nextTotal,
+				bucketMaxKg
 			)
 			catchModal.Visible = true
 			return
 		end
 
-		-- Update 3D posisi pelampung & ikan mengikuti jarak
 		local frac = math.clamp(fightData.distanceM / math.max(1, fightData.maxDistanceM), 0.08, 1)
 		local sideSwim = math.sin(os.clock() * (fightData.mood == "Berontak" and 6.5 or 2.2)) * (2.5 * frac)
 		local dir = (bobberPos - castOriginWorld)
@@ -1931,11 +1872,14 @@ RunService.RenderStepped:Connect(function(dt)
 		if fish3DModel and fish3DModel.PrimaryPart then
 			local depth = (fightData.distanceM < 10) and -0.35 or -1.1
 			local fishPos = curWaterPos + Vector3.new(0, depth, 0)
-			local lookAt = CFrame.lookAt(fishPos, fishPos + rightVec * math.cos(os.clock() * 2) - normDir * 0.5)
-			fish3DModel:PivotTo(lookAt)
+			local targetLook = fishPos + rightVec * math.cos(os.clock() * 2) - normDir * 0.5
+			fish3DModel:PivotTo(CFrame.lookAt(fishPos, targetLook))
 			if fishTailWeld then
 				local wag = math.sin(os.clock() * (fightData.mood == "Berontak" and 24 or 12)) * 0.45
-				fishTailWeld.C0 = CFrame.new(0, 0, 0.95 * (tonumber(pendingFish.sizeScale) or 1)) * CFrame.Angles(0, wag, 0)
+				local s = FishModelBuilder.GetScaleForWeight(pendingFish, tonumber(pendingFish.weightKg) or 1)
+				local id = pendingFish.id
+				local lenF = (id == "sidat_kilat") and 2.5 or ((id == "gurame_raksasa" or id == "bawal_emas" or id == "mas_koki") and 1.45 or 1.75)
+				fishTailWeld.C0 = CFrame.new(0, 0, 0.72 * s * lenF) * CFrame.Angles(0, wag, 0)
 			end
 			if fightData.mood == "Berontak" then
 				splashFightTimer += dt
@@ -1947,7 +1891,6 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 		end
 
-		-- Update UI Bars
 		fightHeader.Text = string.format("🐟 %s — %.1f m", pendingFish.name, fightData.distanceM)
 		moodLbl.Text = (fightData.mood == "Berontak") and "🔥 BERONTAK!" or ((fightData.mood == "Lelah") and "😮 LELAH" or "💨 MENARIK")
 		moodLbl.TextColor3 = (fightData.mood == "Berontak") and Color3.fromRGB(255, 95, 95) or ((fightData.mood == "Lelah") and Color3.fromRGB(130, 235, 165) or Color3.fromRGB(255, 210, 110))
@@ -1964,21 +1907,20 @@ RunService.RenderStepped:Connect(function(dt)
 		staminaValLbl.Text = string.format("%d%%", math.round(stamPct * 100))
 	end
 
-	-- 7) Lenturan & Getaran 3D Joran di Tangan
-	if rodBaseWeld then
+	-- 5) Lenturan & Getaran Grip Tool Joran
+	if rodTool then
 		local bendRad = 0
 		local shakeRad = 0
 		if fishState == "charging" then
-			bendRad = math.rad(18 * (chargePower / 100))
+			bendRad = math.rad(16 * (chargePower / 100))
 		elseif fishState == "fighting" then
-			bendRad = -math.rad(28 * (fightData.rodLoad / 100))
+			bendRad = -math.rad(24 * (fightData.rodLoad / 100))
 			if fightData.mood == "Berontak" then
 				shakeRad = math.sin(os.clock() * 38) * math.rad(4)
 			end
 		end
-		rodBaseWeld.C0 = CFrame.new(0, -0.15, -0.45) * CFrame.Angles(math.rad(-25) + bendRad, shakeRad, 0)
+		rodTool.Grip = CFrame.new(0, -0.1, 0.35) * CFrame.Angles(math.rad(-25) + bendRad, shakeRad, 0)
 	end
 end)
 
--- Minta sync awal dari server
 shopAction:FireServer("RequestSync")

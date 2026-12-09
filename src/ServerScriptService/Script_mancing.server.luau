@@ -1,10 +1,11 @@
 --!strict
--- Script: taruh di ServerScriptService > Script_mancing
+-- Script: ServerScriptService > Script_mancing
 -- Server otoritatif sistem memancing:
---  1) Toko Peralatan (Tongkat, Reel, Tali, Kail, Umpan) terhubung dengan Koin DatabaseModule peta
---  2) Meja Rakit 5 Komponen (wajib lengkap & ada umpan sebelum bisa melempar kail)
---  3) Validasi lemparan, pengurangan umpan, penentuan ikan sesuai cuaca/umpan/jarak, Keramba & Fishpedia
---  4) Penyimpanan DataStore (DanauMancing_v1) dengan fallback aman untuk Studio lokal.
+--  1) Toko Peralatan, Meja Rakit 5 Komponen, & Meja Jual Ikan (wajib berada di Pondok Toko Pancing)
+--  2) Inventory Ember Ikan dengan kapasitas berat maksimal (kg) + Tool 3D "Ember Ikan"
+--  3) Tool 3D "Joran Pancing" (muncul setelah 5 komponen lengkap dirakit)
+--  4) Tool 3D "Ikan" yang bisa dipegang dengan besar-kecil sesuai berat nyatanya (kg)
+--  5) Cuaca mengikuti pilihan Suasana pemain (CuacaSuasana) + koin DatabaseModule peta.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +13,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local DataStoreService = game:GetService("DataStoreService")
 
 local FishingCatalog = require(ReplicatedStorage:WaitForChild("FishingCatalog"))
+local FishModelBuilder = require(ReplicatedStorage:WaitForChild("FishModelBuilder"))
 
 local DatabaseModule: any = nil
 do
@@ -29,7 +31,9 @@ pcall(function()
 	fishingStore = DataStoreService:GetDataStore("DanauMancing_v1")
 end)
 
--- Buat Folder & RemoteEvent secara otomatis agar client selalu siap
+local TOKO_POS = Vector3.new(-25, 2.6, 2)
+local TOKO_MAX_RANGE = 34
+
 local remotes = ReplicatedStorage:FindFirstChild("FishingRemotes")
 if not remotes then
 	remotes = Instance.new("Folder")
@@ -58,6 +62,7 @@ local stateSync = ensureRemote("StateSync")
 
 local profiles = {} :: { [number]: any }
 local activeCasts = {} :: { [number]: any }
+local heldFishCache = {} :: { [number]: any }
 local fallbackCoins = {} :: { [number]: number }
 local dirty = {} :: { [number]: boolean }
 
@@ -67,6 +72,7 @@ local function createDefaultProfile()
 		ownedReels = {},
 		ownedLines = {},
 		ownedHooks = {},
+		ownedBuckets = { "bucket_pemula" },
 		baitInventory = {},
 		rig = {
 			rodId = nil,
@@ -75,6 +81,7 @@ local function createDefaultProfile()
 			hookId = nil,
 			baitId = nil,
 		},
+		bucketId = "bucket_pemula",
 		keepnet = {},
 		fishpedia = {},
 		totalCatches = 0,
@@ -94,7 +101,22 @@ local function reconcileProfile(raw: any)
 	if type(raw.rig) ~= "table" then
 		raw.rig = def.rig
 	end
+	if type(raw.ownedBuckets) ~= "table" or #raw.ownedBuckets == 0 then
+		raw.ownedBuckets = { "bucket_pemula" }
+	end
+	if not raw.bucketId or not FishingCatalog.BUCKETS_BY_ID[raw.bucketId] then
+		raw.bucketId = "bucket_pemula"
+	end
 	return raw
+end
+
+local function isNearToko(player: Player): boolean
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not hrp then
+		return false
+	end
+	return (hrp.Position - TOKO_POS).Magnitude <= TOKO_MAX_RANGE
 end
 
 local function getCoins(player: Player): number
@@ -127,28 +149,239 @@ local function addCoins(player: Player, delta: number): number
 	return nextVal
 end
 
-local function syncRigAttributes(player: Player, profile: any)
+local function clearToolsWithAttr(player: Player, attrName: string)
+	local bp = player:FindFirstChild("Backpack")
+	if bp then
+		for _, ch in ipairs(bp:GetChildren()) do
+			if ch:IsA("Tool") and ch:GetAttribute(attrName) then
+				ch:Destroy()
+			end
+		end
+	end
+	if player.Character then
+		for _, ch in ipairs(player.Character:GetChildren()) do
+			if ch:IsA("Tool") and ch:GetAttribute(attrName) then
+				ch:Destroy()
+			end
+		end
+	end
+end
+
+local function isToolEquipped(player: Player, attrName: string): boolean
+	if player.Character then
+		for _, ch in ipairs(player.Character:GetChildren()) do
+			if ch:IsA("Tool") and ch:GetAttribute(attrName) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function syncRodTool(player: Player, profile: any, ready: boolean)
+	local wasEquipped = isToolEquipped(player, "IsFishingRodTool")
+	clearToolsWithAttr(player, "IsFishingRodTool")
+	if not ready then
+		return
+	end
+
+	local rodSpec = profile.rig.rodId and FishingCatalog.RODS_BY_ID[profile.rig.rodId]
+	local reelSpec = profile.rig.reelId and FishingCatalog.REELS_BY_ID[profile.rig.reelId]
+	local lineSpec = profile.rig.lineId and FishingCatalog.LINES_BY_ID[profile.rig.lineId]
+	if not rodSpec or not reelSpec then
+		return
+	end
+
+	local tool = Instance.new("Tool")
+	tool.Name = "🎣 Joran Pancing"
+	tool.RequiresHandle = true
+	tool.CanBeDropped = false
+	tool:SetAttribute("IsFishingRodTool", true)
+	tool:SetAttribute("LineColor", lineSpec and lineSpec.color or Color3.fromRGB(210, 234, 245))
+	tool.Grip = CFrame.new(0, -0.1, 0.35) * CFrame.Angles(math.rad(-25), 0, 0)
+
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.new(0.18, 0.18, 1.4)
+	handle.Color = Color3.fromRGB(142, 98, 60)
+	handle.Material = Enum.Material.Wood
+	handle.CanCollide = false
+	handle.Massless = true
+	handle.Parent = tool
+
+	local function weldToHandle(p: BasePart, cf: CFrame)
+		local w = Instance.new("Weld")
+		w.Part0 = handle
+		w.Part1 = p
+		w.C0 = cf
+		w.Parent = p
+	end
+
+	local shaftLen = 4.8 + (rodSpec.tier - 1) * 0.65
+	local shaft = Instance.new("Part")
+	shaft.Name = "BatangJoran"
+	shaft.Size = Vector3.new(0.08, 0.08, shaftLen)
+	shaft.Color = rodSpec.color
+	shaft.Material = Enum.Material.SmoothPlastic
+	shaft.CanCollide = false
+	shaft.Massless = true
+	shaft.Parent = tool
+	weldToHandle(shaft, CFrame.new(0, 0.04, -(0.7 + shaftLen / 2)))
+
+	local tip = Instance.new("Part")
+	tip.Name = "UjungJoran"
+	tip.Size = Vector3.new(0.06, 0.06, 0.14)
+	tip.Color = Color3.fromRGB(255, 110, 75)
+	tip.Material = Enum.Material.Neon
+	tip.CanCollide = false
+	tip.Massless = true
+	tip.Parent = tool
+	weldToHandle(tip, CFrame.new(0, 0.04, -(0.7 + shaftLen + 0.06)))
+
+	local tipAtt = Instance.new("Attachment")
+	tipAtt.Name = "TipAttachment"
+	tipAtt.Parent = tip
+
+	local reelBody = Instance.new("Part")
+	reelBody.Name = "ReelBody"
+	reelBody.Shape = Enum.PartType.Cylinder
+	reelBody.Size = Vector3.new(0.28, 0.34, 0.34)
+	reelBody.Color = reelSpec.color
+	reelBody.Material = Enum.Material.Metal
+	reelBody.CanCollide = false
+	reelBody.Massless = true
+	reelBody.Parent = tool
+	weldToHandle(reelBody, CFrame.new(0, -0.22, -0.45))
+
+	local crank = Instance.new("Part")
+	crank.Name = "ReelCrank"
+	crank.Size = Vector3.new(0.24, 0.06, 0.06)
+	crank.Color = Color3.fromRGB(230, 234, 240)
+	crank.Material = Enum.Material.Metal
+	crank.CanCollide = false
+	crank.Massless = true
+	crank.Parent = tool
+	local cw = Instance.new("Weld")
+	cw.Name = "CrankWeld"
+	cw.Part0 = reelBody
+	cw.Part1 = crank
+	cw.C0 = CFrame.new(0.18, 0, 0)
+	cw.Parent = crank
+
+	local bp = player:FindFirstChild("Backpack")
+	if wasEquipped and player.Character then
+		tool.Parent = player.Character
+	elseif bp then
+		tool.Parent = bp
+	end
+end
+
+local function syncBucketTool(player: Player, profile: any)
+	local wasEquipped = isToolEquipped(player, "IsFishingBucketTool")
+	clearToolsWithAttr(player, "IsFishingBucketTool")
+
+	local bucketSpec = FishingCatalog.BUCKETS_BY_ID[profile.bucketId] or FishingCatalog.BUCKETS[1]
+	local model, gripPart = FishModelBuilder.BuildBucketModel(bucketSpec, profile.keepnet)
+
+	local tool = Instance.new("Tool")
+	tool.Name = "🪣 Ember Ikan"
+	tool.RequiresHandle = true
+	tool.CanBeDropped = false
+	tool:SetAttribute("IsFishingBucketTool", true)
+	tool.Grip = CFrame.new(0, -0.05, 0) * CFrame.Angles(0, math.rad(90), 0)
+
+	for _, ch in ipairs(model:GetChildren()) do
+		ch.Parent = tool
+	end
+	model:Destroy()
+	gripPart.Name = "Handle"
+
+	local bp = player:FindFirstChild("Backpack")
+	if wasEquipped and player.Character then
+		tool.Parent = player.Character
+	elseif bp then
+		tool.Parent = bp
+	end
+end
+
+local function giveHoldableFishTool(player: Player, fishEntry: any)
+	clearToolsWithAttr(player, "IsHeldFishTool")
+	if not fishEntry then
+		heldFishCache[player.UserId] = nil
+		return
+	end
+	local fishSpec = FishingCatalog.FISH_BY_ID[fishEntry.id]
+	if not fishSpec then
+		return
+	end
+	local wKg = tonumber(fishEntry.weightKg) or 1.0
+	local s = FishModelBuilder.GetScaleForWeight(fishSpec, wKg)
+	local model, body = FishModelBuilder.BuildFishModel(fishSpec, wKg, false)
+
+	local tool = Instance.new("Tool")
+	tool.Name = string.format("🐟 %s (%.1fkg)", fishSpec.name, wKg)
+	tool.RequiresHandle = true
+	tool.CanBeDropped = false
+	tool:SetAttribute("IsHeldFishTool", true)
+	tool:SetAttribute("HeldFishWeightKg", wKg)
+	-- Posisi pegangan nyaman di tangan sesuai skala ukuran ikan
+	tool.Grip = CFrame.new(0, -0.15 * s, 0.25 * s) * CFrame.Angles(math.rad(-15), math.rad(90), 0)
+
+	for _, ch in ipairs(model:GetChildren()) do
+		ch.Parent = tool
+	end
+	model:Destroy()
+	body.Name = "Handle"
+
+	heldFishCache[player.UserId] = fishEntry
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local bp = player:FindFirstChild("Backpack")
+	if hum and bp then
+		tool.Parent = bp
+		pcall(function()
+			hum:EquipTool(tool)
+		end)
+	elseif bp then
+		tool.Parent = bp
+	end
+end
+
+local function getBucketCapacity(profile: any): (any, number, number)
+	local bucketSpec = FishingCatalog.BUCKETS_BY_ID[profile.bucketId] or FishingCatalog.BUCKETS[1]
+	local maxW = tonumber(bucketSpec.maxWeightKg) or 15.0
+	local curW = FishingCatalog.ComputeKeepnetWeight(profile.keepnet)
+	return bucketSpec, curW, maxW
+end
+
+local function pushProfile(player: Player, notice: string?, noticeType: string?, refreshTools: boolean?)
+	local profile = profiles[player.UserId]
+	if not profile then
+		return
+	end
 	local ready, missing = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory)
+	local bucketSpec, curW, maxW = getBucketCapacity(profile)
+
 	player:SetAttribute("FishingRigReady", ready)
 	player:SetAttribute("FishingRodId", profile.rig.rodId or "")
 	player:SetAttribute("FishingReelId", profile.rig.reelId or "")
 	player:SetAttribute("FishingLineId", profile.rig.lineId or "")
 	player:SetAttribute("FishingHookId", profile.rig.hookId or "")
 	player:SetAttribute("FishingBaitId", profile.rig.baitId or "")
-	return ready, missing
-end
 
-local function pushProfile(player: Player, notice: string?, noticeType: string?)
-	local profile = profiles[player.UserId]
-	if not profile then
-		return
+	if refreshTools then
+		syncRodTool(player, profile, ready)
+		syncBucketTool(player, profile)
 	end
-	local ready, missing = syncRigAttributes(player, profile)
+
 	stateSync:FireClient(player, {
 		coins = getCoins(player),
 		profile = profile,
 		rigReady = ready,
 		missingParts = missing,
+		bucketWeightKg = curW,
+		bucketMaxKg = maxW,
+		bucketName = bucketSpec.name,
 		notice = notice,
 		noticeType = noticeType,
 	})
@@ -168,7 +401,13 @@ local function loadProfile(player: Player)
 	profiles[player.UserId] = profile
 	dirty[player.UserId] = false
 
-	-- Pastikan DatabaseModule sempat memuat koin pemain
+	player.CharacterAdded:Connect(function()
+		task.wait(0.6)
+		if player.Parent and profiles[player.UserId] then
+			pushProfile(player, nil, nil, true)
+		end
+	end)
+
 	if DatabaseModule and not DatabaseModule.Get(player.UserId) then
 		task.spawn(function()
 			for _ = 1, 20 do
@@ -178,12 +417,12 @@ local function loadProfile(player: Player)
 				end
 			end
 			if player.Parent then
-				pushProfile(player)
+				pushProfile(player, nil, nil, true)
 			end
 		end)
 	end
 
-	pushProfile(player)
+	pushProfile(player, nil, nil, true)
 end
 
 local function saveProfile(userId: number)
@@ -208,6 +447,7 @@ Players.PlayerRemoving:Connect(function(player)
 	saveProfile(player.UserId)
 	profiles[player.UserId] = nil
 	activeCasts[player.UserId] = nil
+	heldFishCache[player.UserId] = nil
 	fallbackCoins[player.UserId] = nil
 	dirty[player.UserId] = nil
 end)
@@ -236,16 +476,20 @@ local function hasInList(list: { string }, id: string): boolean
 	return false
 end
 
-local function getCurrentWeather(): string
+local function getPlayerWeather(player: Player): string
+	local pWeather = player:GetAttribute("CuacaSuasana")
+	if type(pWeather) == "string" and FishingCatalog.WEATHERS[pWeather] then
+		return pWeather
+	end
 	local f = ReplicatedStorage:FindFirstChild("CuacaMancing")
 	local c = f and f:FindFirstChild("Cuaca")
 	if c and c:IsA("StringValue") and FishingCatalog.WEATHERS[c.Value] then
 		return c.Value
 	end
-	return "Cerah"
+	return "Senja"
 end
 
--- ===== TOKO PERALATAN & PENJUALAN KERAMBA =====
+-- ===== TOKO PERALATAN & PENJUALAN DI PONDOK TOKO PANCING =====
 shopAction.OnServerEvent:Connect(function(player, action: string, categoryOrId: any, itemIdMaybe: any)
 	local profile = profiles[player.UserId]
 	if not profile then
@@ -253,7 +497,43 @@ shopAction.OnServerEvent:Connect(function(player, action: string, categoryOrId: 
 	end
 
 	if action == "RequestSync" then
-		pushProfile(player)
+		pushProfile(player, nil, nil, false)
+		return
+	end
+
+	if action == "DiscardKeepnetOne" then
+		local idx = math.floor(tonumber(categoryOrId) or 0)
+		local entry = profile.keepnet[idx]
+		if not entry then
+			return
+		end
+		table.remove(profile.keepnet, idx)
+		dirty[player.UserId] = true
+		pushProfile(player, "Melepaskan " .. tostring(entry.name) .. " kembali ke danau.", "info", true)
+		return
+	end
+
+	if action == "HoldFishFromKeepnet" then
+		local idx = math.floor(tonumber(categoryOrId) or 0)
+		local entry = profile.keepnet[idx]
+		if not entry then
+			return
+		end
+		giveHoldableFishTool(player, entry)
+		pushProfile(player, "Memegang " .. tostring(entry.name) .. " (" .. string.format("%.2f", tonumber(entry.weightKg) or 0) .. " kg)!", "success", false)
+		return
+	end
+
+	if action == "StowHeldFish" then
+		clearToolsWithAttr(player, "IsHeldFishTool")
+		heldFishCache[player.UserId] = nil
+		pushProfile(player, "Ikan disimpan kembali.", "info", false)
+		return
+	end
+
+	-- Aksi Toko / Penjualan wajib berada di Pondok Toko Pancing!
+	if not isNearToko(player) then
+		pushProfile(player, "Datangi Pondok Toko Pancing di sebelah kiri dermaga untuk transaksi ini!", "error", false)
 		return
 	end
 
@@ -261,10 +541,54 @@ shopAction.OnServerEvent:Connect(function(player, action: string, categoryOrId: 
 		local category = tostring(categoryOrId)
 		local itemId = tostring(itemIdMaybe)
 
+		if category == "bucket" then
+			local bSpec = FishingCatalog.BUCKETS_BY_ID[itemId]
+			if not bSpec then
+				return
+			end
+			if hasInList(profile.ownedBuckets, itemId) then
+				profile.bucketId = itemId
+				dirty[player.UserId] = true
+				pushProfile(player, "Menggunakan " .. bSpec.name .. "!", "success", true)
+				return
+			end
+			local bal = getCoins(player)
+			if bal < bSpec.price then
+				pushProfile(player, "Koin tidak cukup! Butuh " .. bSpec.price .. " Sen.", "error", false)
+				return
+			end
+			addCoins(player, -bSpec.price)
+			table.insert(profile.ownedBuckets, itemId)
+			profile.bucketId = itemId
+			dirty[player.UserId] = true
+			pushProfile(player, "Membeli & memakai " .. bSpec.name .. "!", "success", true)
+			return
+		end
+
+		if category == "bait" then
+			local spec = FishingCatalog.BAITS_BY_ID[itemId]
+			if not spec then
+				return
+			end
+			local bal = getCoins(player)
+			if bal < spec.price then
+				pushProfile(player, "Koin tidak cukup! Butuh " .. spec.price .. " Sen.", "error", false)
+				return
+			end
+			addCoins(player, -spec.price)
+			local curQty = tonumber(profile.baitInventory[itemId]) or 0
+			profile.baitInventory[itemId] = curQty + (spec.packQty or 5)
+			if not profile.rig.baitId then
+				profile.rig.baitId = itemId
+			end
+			dirty[player.UserId] = true
+			pushProfile(player, "Membeli " .. spec.name .. " (+" .. tostring(spec.packQty) .. ")!", "success", true)
+			return
+		end
+
 		local spec = nil
 		local listTarget = nil
 		local slotKey = nil
-
 		if category == "rod" then
 			spec = FishingCatalog.RODS_BY_ID[itemId]
 			listTarget = profile.ownedRods
@@ -281,25 +605,6 @@ shopAction.OnServerEvent:Connect(function(player, action: string, categoryOrId: 
 			spec = FishingCatalog.HOOKS_BY_ID[itemId]
 			listTarget = profile.ownedHooks
 			slotKey = "hookId"
-		elseif category == "bait" then
-			spec = FishingCatalog.BAITS_BY_ID[itemId]
-			if not spec then
-				return
-			end
-			local bal = getCoins(player)
-			if bal < spec.price then
-				pushProfile(player, "Koin tidak cukup! Butuh " .. spec.price .. " Sen.", "error")
-				return
-			end
-			addCoins(player, -spec.price)
-			local curQty = tonumber(profile.baitInventory[itemId]) or 0
-			profile.baitInventory[itemId] = curQty + (spec.packQty or 5)
-			if not profile.rig.baitId then
-				profile.rig.baitId = itemId
-			end
-			dirty[player.UserId] = true
-			pushProfile(player, "Membeli " .. spec.name .. " (+" .. tostring(spec.packQty) .. ")!", "success")
-			return
 		end
 
 		if not spec or not listTarget or not slotKey then
@@ -308,32 +613,27 @@ shopAction.OnServerEvent:Connect(function(player, action: string, categoryOrId: 
 		if hasInList(listTarget, itemId) then
 			profile.rig[slotKey] = itemId
 			dirty[player.UserId] = true
-			pushProfile(player, spec.name .. " sudah dimiliki & dipasang.", "info")
+			pushProfile(player, spec.name .. " sudah dimiliki & dipasang.", "info", true)
 			return
 		end
 
 		local bal = getCoins(player)
 		if bal < spec.price then
-			pushProfile(player, "Koin tidak cukup! Butuh " .. spec.price .. " Sen.", "error")
+			pushProfile(player, "Koin tidak cukup! Butuh " .. spec.price .. " Sen.", "error", false)
 			return
 		end
-
 		addCoins(player, -spec.price)
 		table.insert(listTarget, itemId)
 		if not profile.rig[slotKey] then
 			profile.rig[slotKey] = itemId
 		end
 		dirty[player.UserId] = true
-		pushProfile(player, "Berhasil membeli " .. spec.name .. "!", "success")
+		pushProfile(player, "Berhasil membeli " .. spec.name .. "!", "success", true)
 		return
 	end
 
 	if action == "SellKeepnetOne" then
-		local idx = tonumber(categoryOrId)
-		if not idx then
-			return
-		end
-		idx = math.floor(idx)
+		local idx = math.floor(tonumber(categoryOrId) or 0)
 		local entry = profile.keepnet[idx]
 		if not entry then
 			return
@@ -342,13 +642,13 @@ shopAction.OnServerEvent:Connect(function(player, action: string, categoryOrId: 
 		table.remove(profile.keepnet, idx)
 		addCoins(player, val)
 		dirty[player.UserId] = true
-		pushProfile(player, "Menjual " .. tostring(entry.name) .. " seharga +" .. val .. " Sen!", "success")
+		pushProfile(player, "Menjual " .. tostring(entry.name) .. " +" .. val .. " Sen!", "success", true)
 		return
 	end
 
 	if action == "SellKeepnetAll" then
 		if #profile.keepnet == 0 then
-			pushProfile(player, "Keramba masih kosong.", "info")
+			pushProfile(player, "Ember ikan masih kosong.", "info", false)
 			return
 		end
 		local totalVal = 0
@@ -359,49 +659,40 @@ shopAction.OnServerEvent:Connect(function(player, action: string, categoryOrId: 
 		profile.keepnet = {}
 		addCoins(player, totalVal)
 		dirty[player.UserId] = true
-		pushProfile(player, "Menjual " .. count .. " ikan di keramba seharga +" .. totalVal .. " Sen!", "success")
+		pushProfile(player, "Menjual " .. count .. " ikan di Ember seharga +" .. totalVal .. " Sen!", "success", true)
 		return
 	end
 end)
 
--- ===== MEJA RAKIT PANCING =====
+-- ===== MEJA RAKIT PANCING (WAJIB DI TOKO PANCING) =====
 rigAction.OnServerEvent:Connect(function(player, action: string, slot: any, itemId: any)
 	local profile = profiles[player.UserId]
 	if not profile then
+		return
+	end
+	if not isNearToko(player) then
+		pushProfile(player, "Kunjungi Meja Rakit di Pondok Toko Pancing untuk merakit joran!", "error", false)
 		return
 	end
 
 	if action == "EquipPart" then
 		local s = tostring(slot)
 		local id = if itemId == nil or itemId == "" then nil else tostring(itemId)
-
 		if s == "rod" then
-			if id and not hasInList(profile.ownedRods, id) then
-				pushProfile(player, "Kamu belum membeli tongkat pancing ini.", "error")
-				return
-			end
+			if id and not hasInList(profile.ownedRods, id) then return end
 			profile.rig.rodId = id
 		elseif s == "reel" then
-			if id and not hasInList(profile.ownedReels, id) then
-				pushProfile(player, "Kamu belum membeli reel ini.", "error")
-				return
-			end
+			if id and not hasInList(profile.ownedReels, id) then return end
 			profile.rig.reelId = id
 		elseif s == "line" then
-			if id and not hasInList(profile.ownedLines, id) then
-				pushProfile(player, "Kamu belum membeli tali pancing ini.", "error")
-				return
-			end
+			if id and not hasInList(profile.ownedLines, id) then return end
 			profile.rig.lineId = id
 		elseif s == "hook" then
-			if id and not hasInList(profile.ownedHooks, id) then
-				pushProfile(player, "Kamu belum membeli kail pancing ini.", "error")
-				return
-			end
+			if id and not hasInList(profile.ownedHooks, id) then return end
 			profile.rig.hookId = id
 		elseif s == "bait" then
 			if id and (tonumber(profile.baitInventory[id]) or 0) <= 0 then
-				pushProfile(player, "Stok umpan ini habis! Beli di Toko dulu.", "error")
+				pushProfile(player, "Stok umpan ini habis! Beli di Konter Toko.", "error", false)
 				return
 			end
 			profile.rig.baitId = id
@@ -411,7 +702,7 @@ rigAction.OnServerEvent:Connect(function(player, action: string, slot: any, item
 
 		dirty[player.UserId] = true
 		local ready = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory)
-		pushProfile(player, if ready then "Pancing lengkap dirakit & siap lempar!" else "Komponen pancing diperbarui.", if ready then "success" else "info")
+		pushProfile(player, if ready then "Joran lengkap dirakit! Equip '🎣 Joran Pancing' untuk memancing." else "Komponen pancing diperbarui.", if ready then "success" else "info", true)
 	elseif action == "AutoEquipBest" then
 		local function bestOwned(catalogList: { any }, ownedList: { string })
 			local bestId, bestTier = nil, -1
@@ -438,9 +729,9 @@ rigAction.OnServerEvent:Connect(function(player, action: string, slot: any, item
 		dirty[player.UserId] = true
 		local ready, missing = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory)
 		if ready then
-			pushProfile(player, "Semua komponen terbaik berhasil dirakit!", "success")
+			pushProfile(player, "Joran terbaik dirakit! Equip '🎣 Joran Pancing' di hotbar.", "success", true)
 		else
-			pushProfile(player, "Belum lengkap! Kurang: " .. table.concat(missing, ", "), "error")
+			pushProfile(player, "Belum lengkap! Beli dulu: " .. table.concat(missing, ", "), "error", true)
 		end
 	end
 end)
@@ -457,9 +748,9 @@ fishingAction.OnServerEvent:Connect(function(player, action: string, payload: an
 		if not ready then
 			fishingAction:FireClient(player, "CastRejected", {
 				missing = missing,
-				message = "Rakit pancing dulu! Belum lengkap: " .. table.concat(missing, ", "),
+				message = "Belum lengkap dirakit (" .. table.concat(missing, ", ") .. "). Kunjungi Toko Pancing!",
 			})
-			pushProfile(player)
+			pushProfile(player, nil, nil, true)
 			return
 		end
 
@@ -468,21 +759,19 @@ fishingAction.OnServerEvent:Connect(function(player, action: string, payload: an
 		profile.baitInventory[baitId] = math.max(0, (tonumber(profile.baitInventory[baitId]) or 1) - 1)
 		dirty[player.UserId] = true
 
-		local weatherId = getCurrentWeather()
-		local weatherCfg = FishingCatalog.WEATHERS[weatherId] or FishingCatalog.WEATHERS.Cerah
+		local weatherId = getPlayerWeather(player)
+		local weatherCfg = FishingCatalog.WEATHERS[weatherId] or FishingCatalog.WEATHERS.Senja
 		local fishSpec, weightKg, value = FishingCatalog.RollFishForConditions(dist, weatherId, parts)
 
 		local baitSpeed = (parts.bait and parts.bait.biteSpeedMultiplier) or 1.0
-		local biteDelay = math.clamp((math.random(45, 110) / 10) / (baitSpeed * (weatherCfg.biteMultiplier or 1)), 2.2, 11.0)
+		local biteDelay = math.clamp((math.random(42, 105) / 10) / (baitSpeed * (weatherCfg.biteMultiplier or 1)), 2.2, 10.5)
 
 		activeCasts[player.UserId] = {
-			startedAt = os.clock(),
 			distanceM = dist,
 			weatherId = weatherId,
 			fishSpec = fishSpec,
 			weightKg = weightKg,
 			value = value,
-			landed = false,
 		}
 
 		fishingAction:FireClient(player, "CastAccepted", {
@@ -499,7 +788,7 @@ fishingAction.OnServerEvent:Connect(function(player, action: string, payload: an
 				sizeScale = fishSpec.sizeScale,
 			},
 		})
-		pushProfile(player)
+		pushProfile(player, nil, nil, false)
 		return
 	end
 
@@ -508,12 +797,14 @@ fishingAction.OnServerEvent:Connect(function(player, action: string, payload: an
 		if not cast then
 			return
 		end
-		activeCasts[player.UserId] = nil
 
 		local outcome = payload and payload.outcome
 		if outcome ~= "caught" then
+			activeCasts[player.UserId] = nil
 			local reason = tostring(payload and payload.reason or "Ikan terlepas.")
-			pushProfile(player, reason, "error")
+			-- Refresh tools kalau umpan baru habis pada lemparan ini
+			local ready = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory)
+			pushProfile(player, reason, "error", not ready)
 			return
 		end
 
@@ -521,6 +812,22 @@ fishingAction.OnServerEvent:Connect(function(player, action: string, payload: an
 		local weightKg = cast.weightKg
 		local value = cast.value
 
+		local mode = tostring(payload and payload.mode or "keep")
+		local bucketSpec, curW, maxW = getBucketCapacity(profile)
+
+		if mode == "keep" and (curW + weightKg > maxW) then
+			-- Jangan hapus activeCasts agar pemain masih bisa memilih Pegang / Lepas / Kosongkan Ember!
+			fishingAction:FireClient(player, "BucketFull", {
+				curWeightKg = curW,
+				maxWeightKg = maxW,
+				fishWeightKg = weightKg,
+				bucketName = bucketSpec.name,
+			})
+			pushProfile(player, string.format("Ember penuh! (%.2f + %.2f > %.1f kg). Lepas ikan atau pegang!", curW, weightKg, maxW), "error", false)
+			return
+		end
+
+		activeCasts[player.UserId] = nil
 		profile.totalCatches = (tonumber(profile.totalCatches) or 0) + 1
 		local prevRec = profile.fishpedia[fishSpec.id]
 		local isNewSpecies = prevRec == nil
@@ -530,34 +837,48 @@ fishingAction.OnServerEvent:Connect(function(player, action: string, payload: an
 			bestWeightKg = isNewRecord and weightKg or prevRec.bestWeightKg,
 		}
 
-		local mode = payload and payload.mode or "keep"
-		if mode == "sell" then
-			addCoins(player, value)
+		local readyAfter = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory)
+
+		if mode == "release" then
 			dirty[player.UserId] = true
-			pushProfile(player, "Menjual " .. fishSpec.name .. " (" .. string.format("%.2f", weightKg) .. " kg) +" .. value .. " Sen!", "success")
-		else
-			if #profile.keepnet >= 25 then
-				addCoins(player, value)
-				dirty[player.UserId] = true
-				pushProfile(player, "Keramba penuh (25/25)! " .. fishSpec.name .. " otomatis terjual +" .. value .. " Sen.", "info")
-			else
-				table.insert(profile.keepnet, {
-					id = fishSpec.id,
-					name = fishSpec.name,
-					rarity = fishSpec.rarity,
-					weightKg = weightKg,
-					value = value,
-					caughtAt = os.time(),
-				})
-				dirty[player.UserId] = true
-				local tag = isNewSpecies and " [SPESIES BARU!]" or (isNewRecord and " [REKOR BERAT!]" or "")
-				pushProfile(player, fishSpec.name .. " disimpan ke Keramba!" .. tag, "success")
+			pushProfile(player, fishSpec.name .. " dilepaskan kembali ke danau.", "info", not readyAfter)
+		elseif mode == "hold" then
+			local entry = {
+				id = fishSpec.id,
+				name = fishSpec.name,
+				rarity = fishSpec.rarity,
+				weightKg = weightKg,
+				value = value,
+				caughtAt = os.time(),
+			}
+			if curW + weightKg <= maxW then
+				table.insert(profile.keepnet, entry)
 			end
+			dirty[player.UserId] = true
+			giveHoldableFishTool(player, entry)
+			pushProfile(player, string.format("Memegang %s (%.2f kg)!", fishSpec.name, weightKg), "success", true)
+		else
+			-- mode == "keep"
+			table.insert(profile.keepnet, {
+				id = fishSpec.id,
+				name = fishSpec.name,
+				rarity = fishSpec.rarity,
+				weightKg = weightKg,
+				value = value,
+				caughtAt = os.time(),
+			})
+			dirty[player.UserId] = true
+			local tag = isNewSpecies and " [SPESIES BARU!]" or (isNewRecord and " [REKOR!]" or "")
+			pushProfile(player, string.format("%s (%.2f kg) masuk ke Ember!%s", fishSpec.name, weightKg, tag), "success", true)
 		end
 		return
 	end
 
 	if action == "CancelCast" then
 		activeCasts[player.UserId] = nil
+		local ready = FishingCatalog.CheckRigStatus(profile.rig, profile.baitInventory)
+		if not ready then
+			pushProfile(player, "Umpan habis! Beli lagi di Toko Pancing.", "error", true)
+		end
 	end
 end)

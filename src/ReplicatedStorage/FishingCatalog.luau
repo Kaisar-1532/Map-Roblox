@@ -254,7 +254,66 @@ FishingCatalog.BAITS = {
 	},
 }
 
+
+FishingCatalog.BUCKETS = {
+	{
+		id = "bucket_pemula",
+		name = "Ember Kayu Pemula (15 kg)",
+		tier = 1,
+		price = 0,
+		maxWeightKg = 15.0,
+		color = Color3.fromRGB(168, 114, 64),
+		desc = "Ember standar bawaan pemancing. Kapasitas maksimal 15 kg ikan.",
+	},
+	{
+		id = "bucket_baja",
+		name = "Ember Baja Berinsulasi (35 kg)",
+		tier = 2,
+		price = 85,
+		maxWeightKg = 35.0,
+		color = Color3.fromRGB(92, 134, 174),
+		desc = "Ember logam tahan karat dengan ruang air luas hingga 35 kg.",
+	},
+	{
+		id = "bucket_turnamen",
+		name = "Keramba Jumbo Turnamen (80 kg)",
+		tier = 3,
+		price = 260,
+		maxWeightKg = 80.0,
+		color = Color3.fromRGB(204, 152, 54),
+		desc = "Wadah berkapasitas besar 80 kg untuk membawa banyak ikan monster sekaligus.",
+	},
+}
+
 FishingCatalog.WEATHERS = {
+	Senja = {
+		id = "Senja",
+		label = "Senja Keemasan",
+		icon = "🌅",
+		biteMultiplier = 1.18,
+		rareMultiplier = 1.2,
+		waveSize = 0.08,
+		waveSpeed = 6,
+		rainRate = 0,
+		lightning = false,
+		cloudCover = 0.5,
+		cloudDensity = 0.5,
+		fogDensity = 0.32,
+	},
+	Malam = {
+		id = "Malam",
+		label = "Malam Berbintang",
+		icon = "🌙",
+		biteMultiplier = 1.25,
+		rareMultiplier = 1.4,
+		waveSize = 0.1,
+		waveSpeed = 7,
+		rainRate = 0,
+		lightning = false,
+		cloudCover = 0.35,
+		cloudDensity = 0.4,
+		fogDensity = 0.35,
+	},
 	Cerah = {
 		id = "Cerah",
 		label = "Cerah Berangin",
@@ -327,7 +386,7 @@ FishingCatalog.WEATHERS = {
 	},
 }
 
-FishingCatalog.WEATHER_ORDER = { "Cerah", "Berawan", "Hujan", "Kabut", "Badai" }
+FishingCatalog.WEATHER_ORDER = { "Cerah", "Senja", "Malam", "Hujan", "Kabut", "Badai" }
 
 FishingCatalog.FISH = {
 	{
@@ -545,6 +604,7 @@ FishingCatalog.REELS_BY_ID = indexById(FishingCatalog.REELS)
 FishingCatalog.LINES_BY_ID = indexById(FishingCatalog.LINES)
 FishingCatalog.HOOKS_BY_ID = indexById(FishingCatalog.HOOKS)
 FishingCatalog.BAITS_BY_ID = indexById(FishingCatalog.BAITS)
+FishingCatalog.BUCKETS_BY_ID = indexById(FishingCatalog.BUCKETS)
 FishingCatalog.FISH_BY_ID = indexById(FishingCatalog.FISH)
 
 function FishingCatalog.CheckRigStatus(rig: { [string]: any }?, baitInventory: { [string]: number }?): (boolean, { string }, { [string]: any })
@@ -684,6 +744,17 @@ function FishingCatalog.RollFishForConditions(castDistanceM: number, weatherId: 
 	local value = FishingCatalog.ComputeFishValue(chosen, weightKg)
 
 	return chosen, weightKg, value
+end
+
+
+function FishingCatalog.ComputeKeepnetWeight(keepnet: { any }?): number
+	local total = 0
+	if type(keepnet) == "table" then
+		for _, item in ipairs(keepnet) do
+			total += (tonumber(item.weightKg) or 0)
+		end
+	end
+	return math.round(total * 100) / 100
 end
 
 return FishingCatalog
