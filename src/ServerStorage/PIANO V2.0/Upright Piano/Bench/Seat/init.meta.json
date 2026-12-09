@@ -1,0 +1,37 @@
+{
+  "className": "Seat",
+  "properties": {
+    "Anchored": true,
+    "BottomSurface": "Weld",
+    "CFrame": [
+      -3.3973088,
+      127.4112,
+      -11.211266,
+      0.0135041475,
+      -0.00037529223,
+      -0.99990875,
+      0.0013452973,
+      0.99999905,
+      -0.00035715738,
+      0.9999079,
+      -0.0013403515,
+      0.013504624
+    ],
+    "Color": [
+      17,
+      17,
+      17
+    ],
+    "FormFactorRaw": {
+      "Enum": 1
+    },
+    "Material": "SmoothPlastic",
+    "Size": [
+      3.1396472,
+      0.9234258,
+      1.4774812
+    ],
+    "TopSurface": "Smooth",
+    "Transparency": 1
+  }
+}

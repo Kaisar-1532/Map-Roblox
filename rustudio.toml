@@ -1,0 +1,9 @@
+# rustudio project settings (Project Settings… writes this file)
+lua_extension = "luau"   # auto | luau | lua
+line_endings = "keep"     # keep | lf | crlf
+trash = true                # deleted instances' files go to the trash (false: deleted)
+
+[sourcemap]
+enabled = true
+path = "sourcemap.json"
+include_non_scripts = false
