@@ -161,7 +161,202 @@ local savedCamMode = nil
 local savedMinZoom = nil
 local savedMaxZoom = nil
 local savedZoomDistance = 12
+local zoomDipaksa = false -- true selama zoom sementara dipaksa saat keluar POV
  
+-- ===== VIEWMODEL BASOKA (POV) =====
+-- Di mode POV, basoka asli milik karakter ikut posisi badan sehingga tampak miring / menyamping saat kamera menoleh.
+-- Solusi: salinan basoka (plus tangan) ditempel ke KAMERA, selalu di kanan-bawah layar dan laras lurus ke depan.
+-- Basoka asli dan lengan avatar disembunyikan hanya untuk pemain sendiri selama mode POV.
+local VM_OFFSET = CFrame.new(1.5, -1.2, -3.3) -- kanan, bawah, depan kamera (stud)
+local VM_ROT = CFrame.Angles(0, math.rad(-2.5), 0) -- laras sedikit condong ke titik bidik
+local VM_TANGAN = true -- tampilkan tangan di viewmodel
+local NAMA_LENGAN = {
+    "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperArm", "LeftLowerArm", "LeftHand", "Right Arm", "Left Arm",
+}
+local BUANG_ANAK = {
+    "JointInstance", "WeldConstraint", "LuaSourceContainer", "Constraint", "ParticleEmitter", "Fire", "Smoke",
+    "Sparkles", "Trail", "Beam", "Light", "Sound", "ForceField",
+}
+
+local vm = nil -- {model, bagian = {{part, rel}}, tangan = {...}, tool, lengan = {...}}
+local vmRecoil, vmBob = 0, 0
+local vmSwayYaw, vmSwayPitch = 0, 0
+local vmCamAsal = nil
+
+local function bersihkanSalinan(part)
+    for _, c in ipairs(part:GetChildren()) do
+        local buang = false
+        for _, kelas in ipairs(BUANG_ANAK) do
+            if c:IsA(kelas) then
+                buang = true
+                break
+            end
+        end
+        if buang then
+            c:Destroy()
+        end
+    end
+    part.Anchored = true
+    part.CanCollide = false
+    part.CanTouch = false
+    part.CanQuery = false
+    part.Massless = true
+    part.CastShadow = false
+    part.LocalTransparencyModifier = 0
+end
+
+local function blokTangan(model, ukuran, warna)
+    local b = Instance.new("Part")
+    b.Name = "TanganVM"
+    b.Size = ukuran
+    b.Color = warna
+    b.Material = Enum.Material.SmoothPlastic
+    b.TopSurface = Enum.SurfaceType.Smooth
+    b.BottomSurface = Enum.SurfaceType.Smooth
+    b.Anchored, b.CanCollide, b.CanTouch, b.CanQuery, b.CastShadow, b.Massless = true, false, false, false, false, true
+    b.Parent = model
+    return b
+end
+
+local function sembunyiAsli(aktif)
+    if not vm then
+        return
+    end
+    local nilai = aktif and 1 or 0
+    for _, d in ipairs(vm.tool:GetDescendants()) do
+        if d:IsA("BasePart") then
+            d.LocalTransparencyModifier = nilai
+        end
+    end
+    local char = player.Character
+    if char then
+        for _, nama in ipairs(NAMA_LENGAN) do
+            local l = char:FindFirstChild(nama)
+            if l and l:IsA("BasePart") then
+                l.LocalTransparencyModifier = nilai
+                for _, anak in ipairs(l:GetDescendants()) do
+                    if anak:IsA("BasePart") then
+                        anak.LocalTransparencyModifier = nilai
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function hancurkanViewmodel()
+    pcall(function()
+        RunService:UnbindFromRenderStep("BasokaViewmodel")
+    end)
+    if vm then
+        sembunyiAsli(false)
+        vm.model:Destroy()
+        vm = nil
+    end
+    vmCamAsal = nil
+end
+
+local function perbaruiViewmodel(dt)
+    local cam = workspace.CurrentCamera
+    if not (vm and cam) then
+        return
+    end
+    if not (vm.tool and vm.tool.Parent) then
+        return
+    end
+    sembunyiAsli(true)
+
+    local char = player.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    local v = root and root.AssemblyLinearVelocity or Vector3.zero
+    local laju = Vector3.new(v.X, 0, v.Z).Magnitude
+    local amp = math.clamp(laju / 16, 0, 1)
+    vmBob += dt * (3 + laju * 0.45)
+    local bobX = math.sin(vmBob) * 0.05 * amp
+    local bobY = -math.abs(math.cos(vmBob)) * 0.06 * amp + math.sin(os.clock() * 1.4) * 0.012
+
+    -- ayunan: basoka sedikit tertinggal saat kamera menoleh, lalu kembali ke tengah
+    local cf = cam.CFrame
+    if vmCamAsal then
+        local rel = vmCamAsal:ToObjectSpace(cf)
+        local rx, ry = rel:ToEulerAnglesYXZ()
+        vmSwayYaw = math.clamp((vmSwayYaw - ry * 0.9) * math.exp(-dt * 7), -0.12, 0.12)
+        vmSwayPitch = math.clamp((vmSwayPitch - rx * 0.9) * math.exp(-dt * 7), -0.1, 0.1)
+    end
+    vmCamAsal = cf
+    vmRecoil *= math.exp(-dt * 9)
+
+    local dasar = cf * CFrame.Angles(vmSwayPitch, vmSwayYaw, 0) * CFrame.new(bobX, bobY, 0)
+    local senjata = dasar * VM_OFFSET * VM_ROT * CFrame.new(0, 0, vmRecoil * 0.55) * CFrame.Angles(vmRecoil * 0.12, 0, 0)
+    for _, b in ipairs(vm.bagian) do
+        b.part.CFrame = senjata * b.rel
+    end
+    for _, t in ipairs(vm.tangan) do
+        t.part.CFrame = senjata * t.rel
+    end
+end
+
+local function bangunViewmodel()
+    hancurkanViewmodel()
+    local char = player.Character
+    local cam = workspace.CurrentCamera
+    local tool = char and char:FindFirstChild("Basoka")
+    local handle = tool and (tool:FindFirstChild("Handle") or tool:FindFirstChildWhichIsA("BasePart", true))
+    if not (cam and tool and handle) then
+        return
+    end
+
+    local model = Instance.new("Model")
+    model.Name = "BasokaViewmodel"
+    local bagian = {}
+    for _, d in ipairs(tool:GetDescendants()) do
+        if d:IsA("BasePart") then
+            local salinan = d:Clone()
+            bersihkanSalinan(salinan)
+            salinan.Parent = model
+            table.insert(bagian, {part = salinan, rel = handle.CFrame:ToObjectSpace(d.CFrame)})
+        end
+    end
+    if #bagian == 0 then
+        model:Destroy()
+        return
+    end
+
+    local tangan = {}
+    if VM_TANGAN then
+        local badan = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+        local kepala = char:FindFirstChild("Head")
+        local lengan = badan and badan.Color or Color3.fromRGB(40, 40, 46)
+        local kulit = kepala and kepala.Color or Color3.fromRGB(224, 172, 128)
+        local function tambah(ukuran, warna, rel)
+            local b = blokTangan(model, ukuran, warna)
+            table.insert(tangan, {part = b, rel = rel})
+        end
+        -- tangan kanan memegang gagang (belakang), tangan kiri menopang laras (depan)
+        tambah(Vector3.new(0.85, 0.85, 2.8), lengan, CFrame.new(0.55, -0.85, 2.0) * CFrame.Angles(math.rad(-4), math.rad(-12), 0))
+        tambah(Vector3.new(0.7, 0.7, 0.8), kulit, CFrame.new(0.12, -0.55, 0.7))
+        tambah(Vector3.new(0.8, 0.8, 2.4), lengan, CFrame.new(-1.05, -0.95, 0.4) * CFrame.Angles(math.rad(-4), math.rad(26), 0))
+        tambah(Vector3.new(0.65, 0.65, 0.75), kulit, CFrame.new(-0.15, -0.6, -0.9))
+    end
+
+    model.Parent = cam
+    vm = {model = model, bagian = bagian, tangan = tangan, tool = tool}
+    vmRecoil, vmBob, vmSwayYaw, vmSwayPitch, vmCamAsal = 0, 0, 0, 0, nil
+    RunService:BindToRenderStep("BasokaViewmodel", Enum.RenderPriority.Camera.Value + 2, perbaruiViewmodel)
+end
+
+-- Batas zoom bawaan pemain (dipakai bila nilai tersimpan rusak, mis. ikut terkunci 0.5 dari mode POV)
+local function zoomBawaan()
+    local minZ, maxZ = 0.5, 128
+    pcall(function()
+        minZ = game:GetService("StarterPlayer").CameraMinZoomDistance
+        maxZ = game:GetService("StarterPlayer").CameraMaxZoomDistance
+    end)
+    if minZ >= 8 then minZ = 0.5 end
+    if maxZ < 8 then maxZ = 128 end
+    return minZ, maxZ
+end
+
 local function setBazookaPOV(enable)
     if enable == povActive then
         return
@@ -171,48 +366,80 @@ local function setBazookaPOV(enable)
     if enable then
         povExitToken += 1
         savedCamMode = (player.CameraMode ~= Enum.CameraMode.LockFirstPerson) and player.CameraMode or Enum.CameraMode.Classic
-        savedMinZoom = player.CameraMinZoomDistance
-        savedMaxZoom = player.CameraMaxZoomDistance
+        -- jangan menyimpan zoom sementara (hasil paksaan keluar POV) sebagai zoom asli
+        if not zoomDipaksa then
+            local dMin, dMax = zoomBawaan()
+            local curMin, curMax = player.CameraMinZoomDistance, player.CameraMaxZoomDistance
+            -- hanya simpan nilai yang masuk akal; kalau sedang terkunci dekat (<8) pakai nilai bawaan
+            savedMinZoom = (curMin < 8) and curMin or dMin
+            savedMaxZoom = (curMax >= 8) and curMax or dMax
+        end
+        zoomDipaksa = false
         if cam then
             local dist = (cam.CFrame.Position - cam.Focus.Position).Magnitude
             savedZoomDistance = (dist > 2) and math.clamp(dist, 8, 40) or 12
         else
             savedZoomDistance = 12
         end
-        player.CameraMode = Enum.CameraMode.LockFirstPerson
+        -- first person cukup dengan mengunci zoom di 0.5 (tanpa mengganti CameraMode, sumber kamera nyangkut sebelumnya)
         player.CameraMinZoomDistance = 0.5
         player.CameraMaxZoomDistance = 0.5
         if cam then
             cam.FieldOfView = 64
         end
+        bangunViewmodel()
     else
+        hancurkanViewmodel()
         holdingBasoka = false
         lockedTarget = nil
         povExitToken += 1
         local token = povExitToken
-        local minZ = savedMinZoom or 0.5
-        local maxZ = savedMaxZoom or 128
+        local dMin, dMax = zoomBawaan()
+        local minZ = (savedMinZoom and savedMinZoom < 8) and savedMinZoom or dMin
+        local maxZ = (savedMaxZoom and savedMaxZoom >= 8) and savedMaxZoom or dMax
         local restoreDist = math.clamp(savedZoomDistance or 12, math.max(minZ, 8), maxZ)
         
-        player.CameraMode = savedCamMode or Enum.CameraMode.Classic
+        if player.CameraMode == Enum.CameraMode.LockFirstPerson then
+            player.CameraMode = Enum.CameraMode.Classic
+        end
         UserInputService.MouseBehavior = Enum.MouseBehavior.Default
         if cam then
             cam.FieldOfView = 70
         end
-        -- Paksa kamera langsung mundur ke jarak awal (tidak perlu zoom out manual)
-        player.CameraMinZoomDistance = restoreDist
-        player.CameraMaxZoomDistance = restoreDist
+        -- pastikan kamera mengikuti karakter lagi (kecuali sedang sinema tangkapan ikan)
+        if cam and not player:GetAttribute("Sinema") then
+            local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+            if cam.CameraType ~= Enum.CameraType.Custom then cam.CameraType = Enum.CameraType.Custom end
+            if hum and cam.CameraSubject ~= hum then cam.CameraSubject = hum end
+        end
+        -- Kamera ditarik mundur dari first person ke jarak awal secara bertahap (0.3 detik). Jarak diperintahkan TIAP FRAME
+        -- lewat min = max = jarak saat itu, jadi tidak bergantung pada satu kali pengaturan yang bisa tertahan.
+        zoomDipaksa = true
         task.spawn(function()
-            RunService.RenderStepped:Wait()
-            RunService.RenderStepped:Wait()
+            local mulai = 0.5
+            local t0 = os.clock()
+            local DURASI = 0.3
+            while not povActive and povExitToken == token do
+                local f = math.clamp((os.clock() - t0) / DURASI, 0, 1)
+                f = 1 - (1 - f) ^ 3
+                local d = mulai + (restoreDist - mulai) * f
+                player.CameraMinZoomDistance = d
+                player.CameraMaxZoomDistance = d
+                if f >= 1 then
+                    break
+                end
+                RunService.RenderStepped:Wait()
+            end
             if not povActive and povExitToken == token then
+                -- lepas kunci zoom: pemain bebas mengatur zoom lagi
                 player.CameraMinZoomDistance = minZ
                 player.CameraMaxZoomDistance = maxZ
+                zoomDipaksa = false
             end
         end)
     end
 end
- 
+
 player.CharacterRemoving:Connect(function()
     setBazookaPOV(false)
 end)
@@ -226,6 +453,7 @@ local function fireEquippedItem()
     local dir = cam and cam.CFrame.LookVector or Vector3.new(0, 0, -1)
     
     if toolName == "Basoka" then
+        vmRecoil = 1
         prankEvent:FireServer("UseBasoka", {
         direction = dir,
         targetUserId = lockedTarget and lockedTarget.UserId or nil,
@@ -480,6 +708,16 @@ UserInputService.InputEnded:Connect(function(input)
                     if not isBasoka then
                         holdingBasoka = false
                         lockedTarget = nil
+                        -- jaring pengaman: di luar mode POV kamera tidak boleh tertinggal di first person / zoom terkunci
+                        if not povActive and not zoomDipaksa then
+                            if player.CameraMode == Enum.CameraMode.LockFirstPerson then
+                                player.CameraMode = Enum.CameraMode.Classic
+                            end
+                            if player.CameraMaxZoomDistance < 8 or player.CameraMinZoomDistance >= 8 then
+                                local dMin, dMax = zoomBawaan()
+                                player.CameraMinZoomDistance, player.CameraMaxZoomDistance = dMin, dMax
+                            end
+                        end
                     end
                     
                     reticle.Visible = isBasoka

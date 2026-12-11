@@ -313,181 +313,153 @@ local function bangunDunia()
         end
     end)
  
-    -- ===== AIR TERJUN di ujung danau (menghadap pemain piano) =====
+    -- (Bangunan Toko Pancing dihapus: pembelian lewat tombol Toko di layar)
+
+    -- ===== AIR TERJUN (dua tingkat) =====
+    -- Tingkat 1: bibir lantai goa -> telaga teras. Tingkat 2: bibir teras -> danau di kaki tebing.
+    -- Bentuk air MENGIKUTI permukaan tanah yang sebenarnya (diukur dengan raycast per kolom), jadi tidak ada
+    -- bilah yang melayang / terbenam di batu. Gerak air & kabut = ParticleEmitter (dihitung di client, ringan).
     aman("air terjun", function()
-        local ZA = AIR_TERJUN_Z
-        local yAtas = 36      -- mulut goa
-        local yTeras = 16     -- kolam di teras
-        local function urut(...)
-            local t = {...}
-            local k = {}
-            for i = 1, #t, 2 do
-                table.insert(k, NumberSequenceKeypoint.new(t[i], t[i + 1]))
-            end
-            return NumberSequence.new(k)
-        end
-        local warnaAir = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(208, 247, 255)),
-        ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 255, 255)),
-        ColorSequenceKeypoint.new(0.4, Color3.fromRGB(163, 187, 202)),
-        ColorSequenceKeypoint.new(0.75, Color3.fromRGB(214, 229, 248)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
-        })
-        local biruPutih = ColorSequence.new(Color3.fromRGB(189, 246, 255), Color3.new(1, 1, 1))
- 
-        local function kotak(nama, ukuran, pos)
+        local tz = AIR_TERJUN_Z
+        local Koleksi = game:GetService("CollectionService")
+        local ASAP = "rbxasset://textures/particles/smoke_main.dds"
+
+        local folder = Instance.new("Folder")
+        folder.Name = "AirTerjun"
+        folder.Parent = dunia
+
+        local function dudukan(pos, ukuran)
             local p = Instance.new("Part")
-            p.Name = nama
-            p.Size = ukuran
-            p.Position = pos
-            p.Anchored = true
-            p.CanCollide = false
-            p.CanQuery = false
-            p.CanTouch = false
-            p.Transparency = 1
-            p.Parent = dunia
+            p.Size, p.CFrame, p.Transparency = ukuran or Vector3.new(0.2, 0.2, 0.2), CFrame.new(pos), 1
+            p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+            p.Parent = folder
             return p
         end
- 
-        local induk = kotak("AirTerjun", Vector3.new(1, 1, 1), Vector3.new(0, 18, ZA))
- 
-        -- Air dibuat dari banyak aliran tipis yang saling menumpuk, bukan lembaran lebar:
-        --   * ujung atas & bawah memudar lembut (tidak ada garis potong keras di bibir tebing)
-        --   * aliran lebih rapat di tengah, jarang di pinggir (tepi tidak berbentuk persegi)
-        --   * tidak ada lagi lengkungan tipis "rembesan" di sisi yang tampak seperti garis aneh
-        local function pudar(redup)
-            return urut(0, 1, 0.06, 0.5 + redup * 0.5, 0.2, 0.16 + redup, 0.75, 0.12 + redup, 0.93, 0.55 + redup * 0.5, 1, 1)
-        end
- 
-        local function tirai(dari, ke, lebarAtas, lebarBawah, kecepatan, ulang, z0, redup)
-            local a0 = Instance.new("Attachment")
-            local a1 = Instance.new("Attachment")
-            a0.Parent = induk
-            a1.Parent = induk
-            -- sumbu X attachment menentukan arah lengkungan
-            a0.WorldCFrame = CFrame.fromMatrix(dari, Vector3.zAxis, Vector3.yAxis)
-            a1.WorldCFrame = CFrame.fromMatrix(ke, -Vector3.yAxis, Vector3.zAxis)
-            local tinggi = dari.Y - ke.Y
+
+        -- untai air: Beam parabola. Guratan turunnya dianimasikan client (tag "UntaiAir"),
+        -- jadi tetap terlihat mengalir walau grafik paling rendah.
+        local function untai(induk, awal, jauh, turun, w0, w1, warna, dasar, amp, ulang, tekstur)
+            local akhir = awal + Vector3.new(0, -turun, jauh)
+            local function titik(pos, kanan)
+                local at = Instance.new("Attachment")
+                at.CFrame = CFrame.fromMatrix(pos - induk.Position, kanan, kanan:Cross(Vector3.xAxis).Unit)
+                at.Parent = induk
+                return at
+            end
+            local arah = Vector3.new(0, -turun * 2 / 3, jauh / 3)
             local b = Instance.new("Beam")
-            b.Attachment0 = a0
-            b.Attachment1 = a1
-            b.CurveSize0 = tinggi * acak:NextNumber(0.18, 0.3)
-            b.CurveSize1 = tinggi * acak:NextNumber(0.45, 0.62)
-            b.Width0 = lebarAtas
-            b.Width1 = lebarBawah
-            b.Segments = 16
-            b.FaceCamera = true
-            b.Texture = "rbxassetid://16808804567"
-            b.TextureMode = Enum.TextureMode.Stretch
-            b.TextureLength = ulang
-            b.TextureSpeed = kecepatan
-            b.ZOffset = z0
-            b.Color = warnaAir
-            b.Transparency = pudar(redup or 0)
-            b.LightEmission = 0.25
-            b.LightInfluence = 0.7
+            b.Attachment0 = titik(awal, Vector3.zAxis)
+            b.Attachment1 = titik(akhir, arah.Unit)
+            b.CurveSize0, b.CurveSize1 = jauh / 3, arah.Magnitude
+            b.Segments, b.FaceCamera = 20, true
+            b.Width0, b.Width1 = w0, w1
+            b.Color = ColorSequence.new(warna)
+            b.Transparency = NumberSequence.new(dasar + amp / 2)
+            b.LightInfluence, b.LightEmission = 0.8, 0.18
+            if tekstur then
+                b.Texture, b.TextureMode = ASAP, Enum.TextureMode.Static
+                b.TextureLength, b.TextureSpeed = acak:NextNumber(3, 6), acak:NextNumber(1.8, 3)
+            end
+            b:SetAttribute("Dasar", dasar)
+            b:SetAttribute("Amp", amp)
+            b:SetAttribute("Ulang", ulang)
+            b:SetAttribute("Fase", acak:NextNumber())
+            b:SetAttribute("Laju", acak:NextNumber(0.75, 1.05))
             b.Parent = induk
+            Koleksi:AddTag(b, "UntaiAir")
         end
- 
-        -- sebaran miring ke tengah (jumlah dua angka acak): aliran paling rapat di tengah
-        local function sebar(setengah)
-            return setengah * (acak:NextNumber() + acak:NextNumber() - 1)
-        end
- 
-        local function tingkat(yDari, zDari, yKe, zKe, setengah, jumlah)
-            -- tiga lembar dasar yang samar, hanya di tengah, supaya tidak ada celah bolong
-            for k = -1, 1 do
-                local x = k * setengah * 0.4
-                tirai(Vector3.new(x, yDari - 0.2, zDari - 0.5), Vector3.new(x * 1.08, yKe, zKe - 1),
-                setengah * 0.55, setengah * 0.7, acak:NextNumber(0.7, 0.9), 1.3, -1, 0.35)
+
+        local BIRU = Color3.fromRGB(140, 185, 198)
+        local PUTIH = Color3.fromRGB(236, 244, 246)
+
+        local function airTerjun(z, yAtas, yBawah, lebar, cx)
+            cx = cx or 0
+            local turun, jauh = yAtas - yBawah, 9
+            local induk = dudukan(Vector3.new(cx, (yAtas + yBawah) / 2, z + jauh / 2))
+            -- 1) badan air tipis (batu masih samar terlihat)
+            local n = math.floor(lebar / 2.2)
+            for i = 0, n do
+                local x = cx - lebar / 2 + i * lebar / n + acak:NextNumber(-0.8, 0.8)
+                untai(induk, Vector3.new(x, yAtas, z), jauh + acak:NextNumber(-1.5, 0.5), turun,
+                    4.5, acak:NextNumber(5, 7), BIRU, 0.3, 0.25, acak:NextNumber(1.2, 2), false)
             end
-            -- aliran-aliran air: lebar, kecepatan, awal & akhirnya berbeda-beda
-            for k = 1, jumlah do
-                local x = sebar(setengah)
-                local tengah = 1 - math.abs(x) / setengah       -- 1 di tengah, 0 di pinggir
-                local w = acak:NextNumber(1.6, 3.2) + tengah * acak:NextNumber(0.5, 3)
-                tirai(Vector3.new(x, yDari + acak:NextNumber(-0.6, 0.3), zDari + acak:NextNumber(-1.2, 1.2)),
-                Vector3.new(x * 1.12 + acak:NextNumber(-1.2, 1.2), yKe + acak:NextNumber(0, 1.2), zKe + acak:NextNumber(-1, 2)),
-                w, w * acak:NextNumber(1.25, 1.7), acak:NextNumber(1.0, 1.8), acak:NextNumber(1.2, 2.2), k % 3 - 1,
-                (1 - tengah) * 0.3 + acak:NextNumber(0, 0.08))
+            -- 2) guratan putih tak beraturan: tebal-tipis, jatuh tidak serempak
+            for i = 1, math.floor(lebar * (RINGAN and 1.1 or 1.5)) do
+                local x = cx + acak:NextNumber(-lebar / 2, lebar / 2)
+                local tengah = 1 - math.abs(x - cx) / (lebar / 2)
+                untai(induk, Vector3.new(x, yAtas + acak:NextNumber(0, 0.5), z + acak:NextNumber(-0.3, 0.8)),
+                    jauh + acak:NextNumber(-1.8, 2.2), turun - acak:NextNumber(0, 1),
+                    acak:NextNumber(0.25, 0.8), acak:NextNumber(0.7, 2.2), PUTIH,
+                    0.3 - 0.25 * tengah, 0.7, acak:NextNumber(1.6, 3.5), false)
+            end
+            -- air yang benar-benar jatuh: butiran memanjang dari bibir mengikuti lengkung tirai
+            local waktuJatuh = math.sqrt(2 * turun / 40)
+            local bibir = dudukan(Vector3.new(cx, yAtas, z), Vector3.new(lebar, 0.4, 0.6))
+            local jatuh = Instance.new("ParticleEmitter")
+            jatuh.Texture, jatuh.Color = ASAP, ColorSequence.new(PUTIH)
+            jatuh.EmissionDirection = Enum.NormalId.Back -- ke arah +Z (depan tebing)
+            jatuh.Rate = lebar * (RINGAN and 3 or 5)
+            jatuh.Lifetime = NumberRange.new(waktuJatuh)
+            jatuh.Speed = NumberRange.new(jauh / waktuJatuh * 0.85, jauh / waktuJatuh * 1.1)
+            jatuh.Acceleration = Vector3.new(0, -40, 0)
+            jatuh.Orientation = Enum.ParticleOrientation.VelocityParallel
+            jatuh.Squash = NumberSequence.new(1.2)
+            jatuh.Size = NumberSequence.new(1.6, 3)
+            jatuh.Transparency = NumberSequence.new(0.25, 0.55)
+            jatuh.LightInfluence = 0.8
+            jatuh.Parent = bibir
+            -- 3) buih menggumpal di kaki (terlihat di semua grafik)
+            for i = 1, math.floor(lebar / 2.2) do
+                local x = cx - lebar / 2 + i * 2.2 + acak:NextNumber(-1, 1)
+                untai(induk, Vector3.new(x, yBawah + acak:NextNumber(2.5, 5.5), z + jauh + acak:NextNumber(-1, 1)),
+                    acak:NextNumber(1, 4), acak:NextNumber(3, 6), 2, acak:NextNumber(5, 8), PUTIH, 0.3, 0.4, 1, true)
+            end
+            -- 4) percikan & kabut (bertambah di grafik tinggi)
+            local kaki = dudukan(Vector3.new(cx, yBawah + 0.3, z + jauh), Vector3.new(lebar + 4, 0.4, 6))
+            local function partikel(laju, umur, cepat, awal, akhir, bening, gravitasi)
+                local e = Instance.new("ParticleEmitter")
+                e.Texture, e.Color = ASAP, ColorSequence.new(PUTIH)
+                e.Rate, e.Lifetime, e.Speed = laju, NumberRange.new(umur * 0.7, umur), NumberRange.new(cepat * 0.5, cepat)
+                e.SpreadAngle, e.Acceleration = Vector2.new(45, 45), Vector3.new(0, gravitasi, 0)
+                e.Size = NumberSequence.new(awal, akhir)
+                e.Transparency = NumberSequence.new(bening, 1)
+                e.Parent = kaki
+            end
+            partikel(60, 0.9, 14, 0.8, 0.2, 0.1, -34)
+            partikel(18, 3, 3, 4, 11, 0.65, 0.5)
+        end
+
+        -- air terjun asli tidak berupa satu lembar rata: dipecah batu jadi beberapa aliran beda lebar,
+        -- bibirnya sedikit beda tinggi, dan ada celah batu di antaranya
+        for _, a in ipairs({{-10.5, 9, 0}, {0.5, 6, -0.3}, {7.5, 3, 0.1}, {12.5, 4, -0.2}}) do
+            airTerjun(tz - 30, 52.2 + a[3], 24, a[2], a[1])   -- tingkat 1: telaga puncak -> kolam teras
+        end
+        for _, a in ipairs({{-15, 9, 0}, {-3, 11, -0.2}, {9, 7, 0.1}, {17, 5, -0.3}}) do
+            airTerjun(tz - 2, 24.2 + a[3], -1.5, a[2], a[1])    -- tingkat 2: kolam teras -> danau
+        end
+
+        -- permukaan air yang terlihat & mengalir (sungai goa, kolam, luapan)
+        local function permukaan(y, z, lebar, panjang)
+            local p = dudukan(Vector3.new(0, y, z), Vector3.new(lebar, 0.3, panjang))
+            p.Color, p.Material, p.Transparency = Color3.fromRGB(96, 178, 200), Enum.Material.Glass, 0.25
+            for i, petak in ipairs({6, 11}) do
+                local t = Instance.new("Texture")
+                t.Face = Enum.NormalId.Top
+                t.Texture = ASAP
+                t.StudsPerTileU, t.StudsPerTileV = petak * 0.5, petak
+                t.Transparency = 0.2 + i * 0.15
+                t:SetAttribute("Laju", 3 + i * 2)
+                t.Parent = p
+                Koleksi:AddTag(t, "AirMengalir")
             end
         end
-        tingkat(yAtas, ZA - 23, yTeras, ZA - 13, 14, 16)      -- dari goa ke teras
-        tingkat(yTeras, ZA - 1, AIR, ZA + 7, 21, 26)          -- dari teras ke danau
- 
-        local function emitor(part, tekstur, d)
-            local e = Instance.new("ParticleEmitter")
-            e.Texture = tekstur
-            e.Color = biruPutih
-            e.LightEmission = 0.4
-            e.LightInfluence = 0.3
-            for k, v in pairs(d) do
-                e[k] = v
-            end
-            e.Parent = part
-            return e
-        end
- 
-        -- buih yang ikut jatuh (dua tingkat)
-        for _, t in ipairs({{yAtas, ZA - 23, 0.95, 28}, {yTeras, ZA - 1, 0.9, 42}}) do
-            local sumber = kotak("SumberAir", Vector3.new(t[4], 0.5, 0.5), Vector3.new(0, t[1], t[2]))
-            emitor(sumber, "rbxassetid://16808075391", {
-            Rate = RINGAN and 38 or 65, Lifetime = NumberRange.new(t[3], t[3] + 0.15), Speed = NumberRange.new(5, 7),
-            EmissionDirection = Enum.NormalId.Back, SpreadAngle = Vector2.new(5, 5), Acceleration = Vector3.new(0, -35, 0),
-            Rotation = NumberRange.new(-45, 45), RotSpeed = NumberRange.new(-40, 40), ZOffset = 1,
-            Size = urut(0, 1.2, 1, 4), Transparency = urut(0, 1, 0.15, 0.4, 0.7, 0.65, 1, 1),
-            })
-        end
-        local teras = kotak("PercikanTeras", Vector3.new(28, 0.4, 4), Vector3.new(0, yTeras + 0.3, ZA - 12))
-        emitor(teras, "rbxassetid://16830667309", {
-        Rate = RINGAN and 14 or 24, Lifetime = NumberRange.new(1.2, 2), Speed = NumberRange.new(3, 6), Drag = 1,
-        SpreadAngle = Vector2.new(45, 45), Rotation = NumberRange.new(-180, 180),
-        Size = urut(0, 3, 1, 7), Transparency = urut(0, 1, 0.2, 0.7, 1, 1),
-        })
- 
-        -- dasar: percikan, riak buih, kabut
-        local kaki = kotak("KabutAirTerjun", Vector3.new(44, 0.4, 5), Vector3.new(0, AIR + 0.3, ZA + 7.5))
-        emitor(kaki, "rbxassetid://16829556885", {
-        Rate = RINGAN and 60 or 100, Lifetime = NumberRange.new(0.3, 0.5), Speed = NumberRange.new(14, 26),
-        SpreadAngle = Vector2.new(50, 50), Acceleration = Vector3.new(0, -40, 0),
-        Rotation = NumberRange.new(-45, 45), Size = urut(0, 1.8, 1, 5.5), Transparency = urut(0, 1, 0.5, 0.18, 1, 1),
-        })
-        emitor(kaki, "rbxassetid://17082061238", {
-        Rate = RINGAN and 30 or 50, Lifetime = NumberRange.new(0.2, 0.6), Speed = NumberRange.new(14, 24),
-        SpreadAngle = Vector2.new(50, 50), Acceleration = Vector3.new(0, -40, 0),
-        Size = urut(0, 1.8, 1, 8), Transparency = urut(0, 1, 0.1, 0.06, 0.45, 0.06, 1, 1),
-        })
-        emitor(kaki, "rbxassetid://16811365086", {
-        Rate = RINGAN and 18 or 30, Lifetime = NumberRange.new(0.8, 1.3), Speed = NumberRange.new(0.01, 0.02),
-        Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Rotation = NumberRange.new(0, 360),
-        Size = urut(0, 5, 1, 16), Transparency = urut(0, 1, 0.15, 0.15, 0.65, 0.2, 1, 1),
-        })
-        emitor(kaki, "rbxassetid://16830667309", {
-        Rate = RINGAN and 14 or 24, Lifetime = NumberRange.new(3, 4), Speed = NumberRange.new(3, 7), Drag = 1,
-        SpreadAngle = Vector2.new(40, 40), Rotation = NumberRange.new(-180, 180), RotSpeed = NumberRange.new(-10, 10),
-        Size = urut(0, 7, 1, 14), Transparency = urut(0, 1, 0.2, 0.75, 1, 1),
-        })
- 
-        local cahaya = Instance.new("PointLight")
-        cahaya.Color = Color3.fromRGB(170, 210, 240)
-        cahaya.Range = 55
-        cahaya.Brightness = 0.8
-        cahaya.Shadows = false
-        cahaya.Parent = kaki
- 
-        -- cahaya kebiruan & uap dari dalam goa (sumber air)
-        local dalam = kotak("SumberGoa", Vector3.new(24, 0.4, 16), Vector3.new(0, 36.5, ZA - 40))
-        local sinarGoa = Instance.new("PointLight")
-        sinarGoa.Color = Color3.fromRGB(120, 200, 225)
-        sinarGoa.Range = 22
-        sinarGoa.Brightness = 0.9
-        sinarGoa.Shadows = false
-        sinarGoa.Parent = dalam
-        emitor(dalam, "rbxassetid://16830667309", {
-        Rate = RINGAN and 3 or 6, Lifetime = NumberRange.new(2.5, 3.5), Speed = NumberRange.new(0.5, 1.5),
-        Size = urut(0, 3, 1, 6), Transparency = urut(0, 1, 0.3, 0.85, 1, 1),
-        })
- 
+        -- (lempeng permukaan dihapus: kolam memakai air terrain asli supaya tidak terlihat seperti kotak)
+
+    end)
+
+    -- ===== Tumbuhan di dinding tebing =====
+    aman("tebing telaga", function()
+        local ZA = AIR_TERJUN_Z
         -- tumbuhan menjuntai di dinding jurang: rumpun daun kecil pipih (bukan bola)
         local jumlah, coba = 0, 0
         local target = RINGAN and 60 or 110
@@ -497,7 +469,7 @@ local function bangunDunia()
             local arahSinar = Vector3.new(acak:NextNumber(-1, 1), acak:NextNumber(-0.2, 0.35), acak:NextNumber(-1, 0.2)).Unit
             local hit = workspace:Raycast(asal, arahSinar * 90, rp)
             -- jangan menutupi mulut goa & jalur air
-            if hit and not (math.abs(hit.Position.X) < 26 and hit.Position.Y < 56) then
+            if hit and not (math.abs(hit.Position.X) < 34 and hit.Position.Y < 74) then
                 local hijau = Color3.fromRGB(acak:NextInteger(54, 92), acak:NextInteger(92, 126), acak:NextInteger(34, 52))
                 local pangkal = hit.Position + hit.Normal * 0.5
                 for _ = 1, RINGAN and 7 or 11 do

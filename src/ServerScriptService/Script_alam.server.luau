@@ -26,6 +26,7 @@ local JUMLAH_SEMAK = RINGAN and 44 or 84
 local JUMLAH_BATU = RINGAN and 50 or 90
 local JUMLAH_BUNGA = RINGAN and 24 or 48
 local JUMLAH_ALANG = RINGAN and 26 or 50
+local SKALA_POHON = 2                -- 1 = ukuran asli, 2 = semua pohon (pinus, birch, maple, dedalu) 2x lebih besar & tinggi
 local TAMBAH_JUNTAI_DEDALU = false   -- true = dedalu punya tali-tali hijau menjuntai (terlihat seperti tongkat). false = dihapus
 local TAMBAH_ALANG_ALANG = false     -- true = batang alang-alang di tepi danau (terlihat seperti tongkat hijau). false = dihapus
  
@@ -143,14 +144,17 @@ local function bangunAlam()
     local terisi = {}  -- benda yang sudah ditanam {x, z, radius}
     local DEK = dunia:GetAttribute("DekPos") or Vector3.new(0, 0, 50)
     local SPAWN = dunia:GetAttribute("SpawnPos") or Vector3.new(0, 0.5, 12)
-    local ZONA_BEBAS = {{30, 24, 13}, {0, (dunia:GetAttribute("AirTerjunZ") or -288), 72}, {SPAWN.X, SPAWN.Z, 4}}
+    local ZONA_BEBAS = {{30, 24, 18}, {0, (dunia:GetAttribute("AirTerjunZ") or -288), 72}, {SPAWN.X, SPAWN.Z, 4}}
  
     local function terlarang(x, z)
+        -- Jangan menanam pohon, semak, bunga atau rumpun rumput di toko LX dan halamannya.
+        if math.abs(x + 24) < 17 and math.abs(z - 2) < 17 then return true end
         -- area dek piano (ikut posisi dek)
-        if math.abs(x - DEK.X) < 24 and z > DEK.Z - 20 and z < DEK.Z + 21 then
+        if math.abs(x - DEK.X) < 30 and z > DEK.Z - 26 and z < DEK.Z + 27 then
             return true
         end
-        if math.abs(x) < 9 and z <= -10 and z > -140 then
+        -- tidak ada rumput / tanaman di dekat dermaga
+        if math.abs(x) < 17 and z <= -4 and z > -140 then
             return true
         end
         for _, c in ipairs(ZONA_BEBAS) do
@@ -232,6 +236,7 @@ local function bangunAlam()
  
     -- Pinus: batang tinggi, tajuk berlapis-lapis meruncing (elipsoid bergeser & berputar)
     local function pinus(dasar, skala)
+        skala = skala * SKALA_POHON
         local tinggi = acak:NextNumber(24, 34) * skala
         silV(dasar + Vector3.new(0, tinggi / 2 - 1.5, 0), tinggi + 3, 1.3 * skala, Color3.fromRGB(88, 60, 44), Enum.Material.Wood)
         local hijau = Color3.fromRGB(acak:NextInteger(24, 38), acak:NextInteger(66, 88), acak:NextInteger(40, 54))
@@ -251,6 +256,7 @@ local function bangunAlam()
  
     -- Birch: batang putih ramping, tajuk kuning-hijau ringan
     local function birch(dasar, skala)
+        skala = skala * SKALA_POHON
         local kulit = Color3.fromRGB(226, 222, 212)
         local puncak = batang(dasar, acak:NextNumber(10, 14) * skala, skala, kulit, 1.1, 2)
         local ujung = cabang(puncak, skala, 3, 4.5, kulit)
@@ -270,6 +276,7 @@ local function bangunAlam()
  
     -- Maple musim gugur
     local function maple(dasar, skala)
+        skala = skala * SKALA_POHON
         local kulit = Color3.fromRGB(88, 66, 52)
         local puncak = batang(dasar, acak:NextNumber(8, 11) * skala, skala, kulit, 2.0, 1.2)
         local ujung = cabang(puncak, skala, 4, 5, kulit)
@@ -284,6 +291,7 @@ local function bangunAlam()
  
     -- Dedalu menangis di tepi danau
     local function dedalu(dasar, skala)
+        skala = skala * SKALA_POHON
         local kulit = Color3.fromRGB(78, 62, 50)
         local puncak = batang(dasar, 7.5 * skala, skala, kulit, 1.9, 1.5)
         local hijau = Color3.fromRGB(130, 156, 70)
@@ -568,43 +576,36 @@ local function bangunAlam()
     end)
  
     -- 10) Batang tumbang berlumut & jamur
-    -- 9b) Rumpun rumput liar di halaman sekitar dermaga & spawn (mengisi tanah gundul agar terlihat natural)
-    aman("rumpun rumput", function()
-        local hijau = {
-        Color3.fromRGB(104, 138, 56),
-        Color3.fromRGB(90, 124, 48),
-        Color3.fromRGB(122, 150, 62),
-        Color3.fromRGB(140, 152, 66), -- sedikit kekuningan
-        }
-        local target = RINGAN and 70 or 130
+    -- 9b) Rumpun rumput liar (dikembalikan). Tidak ditanam dekat bangunan: area terlarang() = dek, dermaga, api unggun, jalan.
+    aman("rumput liar", function()
+        local target = RINGAN and 170 or 330
         local jumlah, coba = 0, 0
-        while jumlah < target and coba < 2500 do
+        local hijau = {Color3.fromRGB(88, 130, 52), Color3.fromRGB(104, 146, 58), Color3.fromRGB(74, 118, 46), Color3.fromRGB(122, 158, 66)}
+        while jumlah < target and coba < 4000 do
             coba += 1
-            local x, z = acak:NextNumber(-48, 48), acak:NextNumber(-26, 38)
-            local pos = cari(x, z, 1.2, 0.9)
+            local x, z = acak:NextNumber(-220, 220), acak:NextNumber(-30, 240)
+            local pos = cari(x, z, 2.2, 0.85)
             if pos then
-                local tinggiRumpun = acak:NextNumber(1.1, 2.2)
-                for _ = 1, acak:NextInteger(7, 12) do
-                    local h = tinggiRumpun * acak:NextNumber(0.6, 1.15)
-                    local ox, oz = acak:NextNumber(-0.9, 0.9), acak:NextNumber(-0.9, 0.9)
+                local warna = hijau[acak:NextInteger(1, #hijau)]
+                for _ = 1, RINGAN and 5 or 8 do
+                    local tinggi = acak:NextNumber(1.6, 3.2)
                     local sdt = acak:NextNumber(0, math.pi * 2)
-                    local bilah = tanpaFisika(buat(
-                    Vector3.new(0.12, h, 0.12),
-                    CFrame.new(pos + Vector3.new(ox, h * 0.45, oz)) * CFrame.Angles(0, sdt, 0) * CFrame.Angles(acak:NextNumber(-0.35, 0.35), 0, acak:NextNumber(-0.35, 0.35)),
-                    variasi(hijau[acak:NextInteger(1, #hijau)], 0.03),
-                    Enum.Material.Grass
-                    ))
-                    bilah.CanQuery = false
-                    bilah.CanTouch = false
+                    local r = acak:NextNumber(0, 1.1)
+                    local dasar = pos + Vector3.new(math.cos(sdt) * r, tinggi / 2 - 0.15, math.sin(sdt) * r)
+                    local bilah = buat(Vector3.new(0.14, tinggi, 0.3), CFrame.new(dasar)
+                        * CFrame.Angles(acak:NextNumber(-0.28, 0.28), acak:NextNumber(0, math.pi), acak:NextNumber(-0.28, 0.28)),
+                        warna, Enum.Material.Grass)
+                    bilah.CanCollide, bilah.CanQuery, bilah.CanTouch, bilah.CastShadow = false, false, false, false
                 end
                 jumlah += 1
-            end
-            if coba % 50 == 0 then
-                task.wait()
+                if jumlah % 20 == 0 then
+                    task.wait()
+                end
             end
         end
     end)
- 
+
+    
     -- 9c) Rumpun bambu: bikin suasana seperti hutan
     local warnaDaunBambu = {Color3.fromRGB(96, 142, 52), Color3.fromRGB(116, 156, 60), Color3.fromRGB(84, 128, 48)}
     local function bambu(dasar, skala)

@@ -1,0 +1,23 @@
+LX Fishing System: licence
+by LX Studios (lxstrzgstudios.com)
+
+This system is free. Downloading it gives you a licence to use it. You do not own the assets; LX Studios
+keeps the copyright in the code, animations, effects, models and sounds.
+
+You may:
+- use the system in your own Roblox experiences, including paid and monetised ones
+  (paid access, game passes, developer products, premium payouts);
+- change it: retune the numbers, edit the code, the effects and the models, retime the animations;
+- let the people building your experience with you work with it inside that experience.
+
+You may not:
+- resell, share or give away the system or its assets, changed or not, alone or inside another pack,
+  kit or model, for free or for money;
+- publish them on the Creator Store, a marketplace or any download site, or upload them as models
+  others can take;
+- claim you made them.
+
+The system is provided as is, without any warranty. LX Studios is not liable for any loss that
+comes from using it.
+
+Breaking these terms ends your licence.

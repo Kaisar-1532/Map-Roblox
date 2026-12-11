@@ -296,19 +296,47 @@ susunKisi.CellPadding = UDim2.new(0, 5, 0, 5)
 susunKisi.Parent = kisi
  
 local function semuaBarang()
-    local peta, daftar = {}, {}
+    -- Barang bernama sama (mis. banyak ikan Swordfish) ditumpuk jadi satu kotak dengan angka jumlah.
+    -- Alat yang sedang dipegang (Character) didahulukan supaya kotak itu tetap menunjuk alat yang dipakai.
+    local peta, daftar, jumlah = {}, {}, {}
     for _, wadah in ipairs({player.Character, player:FindFirstChild("Backpack")}) do
         if wadah then
             for _, o in ipairs(wadah:GetChildren()) do
-                if o:IsA("Tool") and not peta[o.Name] then
-                    peta[o.Name] = o
-                    table.insert(daftar, o.Name)
+                if o:IsA("Tool") then
+                    if not peta[o.Name] then
+                        peta[o.Name] = o
+                        table.insert(daftar, o.Name)
+                    end
+                    jumlah[o.Name] = (jumlah[o.Name] or 0) + 1
                 end
             end
         end
     end
     table.sort(daftar)
-    return peta, daftar
+    return peta, daftar, jumlah
+end
+
+local function lencanaJumlah(kotak, n)
+    if not n or n <= 1 then
+        return
+    end
+    local l = Instance.new("TextLabel")
+    l.Name = "Jumlah"
+    l.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    l.BackgroundTransparency = 0.35
+    l.AnchorPoint = Vector2.new(1, 1)
+    l.Position = UDim2.new(1, -2, 1, -2)
+    l.Size = UDim2.new(0, 0, 0, 14)
+    l.AutomaticSize = Enum.AutomaticSize.X
+    l.Text = " x" .. n .. " "
+    l.TextColor3 = Color3.fromRGB(255, 225, 140)
+    l.Font = Enum.Font.GothamBold
+    l.TextSize = 11
+    l.ZIndex = 3
+    l.Parent = kotak
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, 4)
+    c.Parent = l
 end
  
 local function dipakai(alat)
@@ -360,7 +388,7 @@ gambarTas = function()
     if not player.Character then
         return
     end
-    local peta, daftar = semuaBarang()
+    local peta, daftar, jumlah = semuaBarang()
     for _, nama in ipairs(daftar) do
         if not disimpan[nama] and not diHotbar(nama) then
             for i = 1, JUMLAH_SLOT do
@@ -377,7 +405,7 @@ gambarTas = function()
         tanda = tanda .. "|" .. tostring(slot[i])
     end
     for _, nama in ipairs(daftar) do
-        tanda = tanda .. "," .. nama .. tostring(dipakai(peta[nama]))
+        tanda = tanda .. "," .. nama .. "x" .. jumlah[nama] .. tostring(dipakai(peta[nama]))
     end
     if tanda == tandaTerakhir then
         return
@@ -394,9 +422,17 @@ gambarTas = function()
             if UserInputService.KeyboardEnabled then
                 nomorKecil(b, i)
             end
+            local namaAlat = alat and alat.Name
+            if namaAlat then
+                lencanaJumlah(b, jumlah[namaAlat])
+            end
             b.Activated:Connect(function()
                 local hum = humanoid()
+                -- ambil alat TERBARU menurut nama (server bisa mengganti objek alat, mis. Joran dirakit ulang),
+                -- jangan memakai referensi lama yang sudah terhapus
+                local alat = namaAlat and semuaBarang()[namaAlat]
                 if not alat or not hum then
+                    gambarTas()
                     return
                 end
                 if tasTerbuka then
@@ -418,7 +454,9 @@ gambarTas = function()
     local kata = string.lower(cari.Text)
     for _, nama in ipairs(daftar) do
         if not diHotbar(nama) and (kata == "" or string.find(string.lower(nama), kata, 1, true)) then
-            kotakBarang(kisi, nama, ABU).Activated:Connect(function()
+            local kotak = kotakBarang(kisi, nama, ABU)
+            lencanaJumlah(kotak, jumlah[nama])
+            kotak.Activated:Connect(function()
                 local tujuan = JUMLAH_SLOT
                 for i = 1, JUMLAH_SLOT do
                     if not slot[i] then
@@ -446,7 +484,7 @@ task.spawn(function()
         end
         local hum = humanoid()
         local seat = hum and hum.SeatPart
-        hotbar.Visible = not (seat and seat.Name == "BangkuPiano")
+        hotbar.Visible = not (seat and seat.Name == "BangkuPiano") and not player:GetAttribute("Sinema")
     end
 end)
  

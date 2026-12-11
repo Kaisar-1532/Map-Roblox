@@ -267,7 +267,7 @@ pasangResi(Enum.ReceiptType.RobuxTransferReceiver, function()
 end)
 
 local function pemainMasuk(p)
-    local ls = Instance.new("Folder")
+    local ls = p:FindFirstChild("leaderstats") or Instance.new("Folder")
     ls.Name = "leaderstats"
     local donasi = Instance.new("IntValue")
     donasi.Name = "Donasi"

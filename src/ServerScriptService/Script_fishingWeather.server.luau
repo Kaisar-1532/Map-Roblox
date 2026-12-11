@@ -2,18 +2,11 @@
 -- Continuous automatic weather cycle for the fishing system.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local catalog = require(ReplicatedStorage:WaitForChild("FishingCatalog"))
 
 local folder = ReplicatedStorage:WaitForChild("CuacaMancing", 30)
 if not folder then return end
 local value = folder:WaitForChild("Cuaca", 10)
 if not value or not value:IsA("StringValue") then return end
-
--- The legacy bucket capacity is no longer a gameplay limit; catches are stored
--- in player inventory. The catalog is shared with the legacy fishing server.
-for _, bucket in ipairs(catalog.BUCKETS) do
-	bucket.maxWeightKg = 1e9
-end
 
 local weatherNames = { "Cerah", "Berawan", "Hujan", "Kabut", "Badai", "Senja", "Malam" }
 local random = Random.new()

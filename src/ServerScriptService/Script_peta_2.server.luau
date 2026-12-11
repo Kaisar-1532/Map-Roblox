@@ -881,7 +881,7 @@ local function bangunDunia()
     end
  
     -- Loop kendali perahu (server)
-    local MAKS_KEC, PERCEPAT, BELOK = 24, 16, 1.2
+    local MAKS_KEC, PERCEPAT, BELOK = 46, 30, 1.2   -- dulu 24 / 16: perahu hampir 2x lebih cepat
     game:GetService("RunService").Heartbeat:Connect(function(dt)
         for _, b in ipairs(daftarPerahu) do
             if b.lambung.Parent then
@@ -909,8 +909,9 @@ local function bangunDunia()
                 if math.abs(b.kec) > 0.3 then
                     local maju = depan * (b.kec >= 0 and 1 or -1)
                     local samping = arah.RightVector * 3
-                    local ujung = pos + maju * (ukuranPerahu.Z / 2 + 1)
-                    if not (cukupDalam(ujung) and cukupDalam(pos + maju * 5 + samping) and cukupDalam(pos + maju * 5 - samping)) then
+                    local intip = 5 + math.abs(b.kec) * 0.12 -- makin cepat, makin jauh melihat ke depan
+                    local ujung = pos + maju * (ukuranPerahu.Z / 2 + 1 + intip * 0.4)
+                    if not (cukupDalam(ujung) and cukupDalam(pos + maju * intip + samping) and cukupDalam(pos + maju * intip - samping)) then
                         b.kec = 0
                         v = -maju * 2.5 -- mundur pelan menjauhi tepian
                     end

@@ -213,7 +213,9 @@ local function bangunDunia()
     end
     
     local function tanpaRumput(x, z)
-        if math.abs(x - DEK_POS.X) < 21 and z > DEK_POS.Z - 18 and z < DEK_POS.Z + 20 then
+        -- Toko LX di (-24, 2), halaman bersih termasuk sisi dan pintu masuk.
+        if math.abs(x + 24) < 14 and math.abs(z - 2) < 14 then return true end
+        if math.abs(x - DEK_POS.X) < 27 and z > DEK_POS.Z - 24 and z < DEK_POS.Z + 26 then
             return true
         end
         for _, sg in ipairs(SEGMEN_JALAN) do
@@ -222,7 +224,7 @@ local function bangunDunia()
             end
         end
         local rc = math.sqrt((x - API_UNGGUN.X) ^ 2 + (z - API_UNGGUN.Z) ^ 2)
-        return CINCIN_API and rc > R_CINCIN - 3.5 and rc < R_CINCIN + 3.5
+        return CINCIN_API and rc < R_CINCIN + 6
     end
     
     -- ===== SPAWN + LANTAI SEMENTARA =====
@@ -278,18 +280,19 @@ local function bangunDunia()
         
         Lighting.GeographicLatitude = 20
         Lighting.ClockTime = 17.6
-        Lighting.Brightness = 3
+        Lighting.Brightness = 2.1
         Lighting.Ambient = Color3.fromRGB(80, 62, 72)
         Lighting.OutdoorAmbient = Color3.fromRGB(120, 95, 100)
         Lighting.ColorShift_Top = Color3.fromRGB(255, 175, 110)
         Lighting.ColorShift_Bottom = Color3.fromRGB(120, 95, 140)
-        Lighting.EnvironmentDiffuseScale = 0.8
-        Lighting.EnvironmentSpecularScale = 0.7
+        Lighting.EnvironmentDiffuseScale = 0.6
+        Lighting.EnvironmentSpecularScale = 0.2   -- dulu 0.7: pantulan terlalu kuat membuat avatar silau di grafik tinggi
         Lighting.GlobalShadows = true
-        Lighting.ExposureCompensation = 0.1
+        Lighting.ExposureCompensation = -0.2
+        pcall(function() Lighting.ShadowSoftness = 0.35 end)
         
         local langit = Instance.new("Sky")
-        langit.SunAngularSize = 16
+        langit.SunAngularSize = 9
         langit.MoonAngularSize = 12
         langit.StarCount = 3000
         langit.Parent = Lighting
@@ -299,26 +302,26 @@ local function bangunDunia()
         atm.Offset = 0.25
         atm.Color = Color3.fromRGB(255, 200, 160)
         atm.Decay = Color3.fromRGB(255, 140, 90)
-        atm.Glare = 0.6
+        atm.Glare = 0.12
         atm.Haze = 2.2
         atm.Parent = Lighting
         
         local bloom = Instance.new("BloomEffect")
-        bloom.Intensity = 0.6
-        bloom.Size = 32
-        bloom.Threshold = 1.05
+        bloom.Intensity = 0.2
+        bloom.Size = 24
+        bloom.Threshold = 1.7
         bloom.Parent = Lighting
         
         local warnaLayar = Instance.new("ColorCorrectionEffect")
         warnaLayar.Brightness = 0.02
-        warnaLayar.Contrast = 0.1
+        warnaLayar.Contrast = 0.05
         warnaLayar.Saturation = 0.2
         warnaLayar.TintColor = Color3.fromRGB(255, 236, 222)
         warnaLayar.Parent = Lighting
         
         if not RINGAN then
             local sinar = Instance.new("SunRaysEffect")
-            sinar.Intensity = 0.2
+            sinar.Intensity = 0.05
             sinar.Spread = 0.8
             sinar.Parent = Lighting
             
@@ -345,8 +348,8 @@ local function bangunDunia()
     local RES = 4
     local N = 320                      -- kolom daratan (320 x 4 = 1280 stud)
     local X0, Z0 = -640, -752
-    local Y0 = -24
-    local TINGGI_VOXEL = 44            -- sampai ketinggian 152
+    local Y0 = -64                      -- dasar terrain (laut dalam)
+    local TINGGI_VOXEL = 54            -- sampai ketinggian 152
     local LAUT_SETENGAH = 1152         -- air laut asli (terrain) sejauh ini dari pusat pulau
     
     -- {x, z, jari-jari, tinggi}
@@ -399,6 +402,56 @@ local function jarakSungai(x, z)
     return terbaik, lebar
 end
  
+-- ===== Bentuk tebing air terjun & dua kolam (dipakai peta ketinggian dan pengisi air) =====
+local function kotakBulat(x, z, cx, cz, rx, rz, r)
+    -- jarak bertanda ke kotak bersudut bulat (negatif = di dalam)
+    local dx, dz = math.abs(x - cx) - (rx - r), math.abs(z - cz) - (rz - r)
+    local luar = math.sqrt(math.max(dx, 0) ^ 2 + math.max(dz, 0) ^ 2)
+    return luar + math.min(math.max(dx, dz), 0) - r
+end
+local KOLAM = {
+    -- {pusat z relatif, setengah lebar, setengah panjang, dasar, muka air, tinggi bibir, z depan, setengah lebar luapan}
+    {-47, 22, 15, 43, 52, 55, -30, 15},  -- telaga sumber di puncak
+    {-16, 27, 12, 17, 24, 27, -2, 20},   -- kolam teras di tengah tebing
+}
+local function kolamAirTerjun(x, z)
+    local tz = AIR_TERJUN_Z
+    local rz = z - tz
+    if math.abs(x) > 44 or rz > 0 or rz < -68 then
+        return nil
+    end
+    local tepiX = 40 + math.noise(z * 0.08 + 1.3, 7.7) * 4
+    if math.abs(x) > tepiX then
+        return nil -- di luar: dinding jurang dari peta ketinggian
+    end
+    local K = rz < -30 and KOLAM[1] or KOLAM[2]
+    -- tepi kolam tidak lurus: diberi derau supaya bentuknya seperti cekungan batu alami
+    local d = kotakBulat(x, rz, 0, K[1], K[2], K[3], 10) + math.noise(x * 0.09 + 4.1, z * 0.09 + 1.7) * 4
+    if d < 0 then
+        -- cekungan: dasar melandai ke tengah (bukan kotak)
+        return K[4] + (K[5] - 1 - K[4]) * (1 - math.min(-d / 8, 1)) ^ 2
+    end
+    -- bibir depan dipotong: sedikit di bawah muka air, jadi air meluap ke tirai
+    if rz > K[7] - 4 and math.abs(x) < K[8] + math.noise(z * 0.3, 2.2) * 3 then
+        return K[5] - 0.6
+    end
+    if rz < -64 then
+        return math.max(K[6] + 6, 60)
+    end
+    return K[6] + math.noise(x * 0.2, z * 0.2) * 1.2
+end
+local function airKolamTerjun(x, z)
+    local tz = AIR_TERJUN_Z
+    local rz = z - tz
+    for _, K in ipairs(KOLAM) do
+        if kotakBulat(x, rz, 0, K[1], K[2] + 1, K[3] + 1, 10) + math.noise(x * 0.09 + 4.1, z * 0.09 + 1.7) * 4 < 0
+            or (rz > K[7] - 4 and rz <= K[7] and math.abs(x) < K[8]) then
+            return K[5]
+        end
+    end
+    return nil
+end
+
 local function tinggiTanah(x, z)
     local d = math.sqrt(x * x + z * z)
     local n1 = math.noise(x * 0.012 + 11.3, z * 0.012 + 7.7)
@@ -429,13 +482,13 @@ local function tinggiTanah(x, z)
         tepian += math.max(math.noise(x * 0.05 + 1.9, z * 0.05 + 4.4), 0) * 5
     end
     h = lerp(h, tepian, 1 - halus((dd - 1.03) / 0.35))
-    h = lerp(h, -3 - 5 * halus((0.95 - dd) / 0.4), fd)
+    h = lerp(h, -2.5 - 19.5 * halus((0.95 - dd) / 0.95), fd)   -- tepi dangkal, tengah +- 20 stud
     
     -- jurang air terjun: cekungan melengkung di kaki gunung, dindingnya tidak rata
     local tz = AIR_TERJUN_Z
     if z < tz + 14 then
         local ex = (x + math.noise(z * 0.07 + 3.3, x * 0.02) * 9) / 46 -- 46 = setengah lebar jurang
-        local ez = math.min(z - tz, 0) / 26
+        local ez = math.min(z - tz, 0) / 34
         local q = math.sqrt(ex * ex + ez * ez)
         local depan = halus((tz + 14 - z) / 18)
         if q > 0.95 then
@@ -446,6 +499,15 @@ local function tinggiTanah(x, z)
             h = 16 -- teras batu: air jatuh ke sini dulu, lalu ke danau
         end
     end
+    -- TEBING BERTANGGA + LUBANG KOLAM: dipahat langsung di peta ketinggian supaya pasti ada.
+    -- Atas: telaga sumber (cekungan batu, air y 52). Tengah: kolam teras (cekungan, air y 24).
+    -- Tiap kolam punya bibir batu di sekeliling, hanya bibir depan yang dipotong rendah = tempat air tumpah.
+    do
+        local k = kolamAirTerjun(x, z)
+        if k then
+            h = k
+        end
+    end
     
     -- garis pantai: pulau utuh, melandai ke pasir lalu ke dasar laut
     local px, pz = x - PUSAT_PULAU.X, z - PUSAT_PULAU.Z
@@ -454,7 +516,7 @@ local function tinggiTanah(x, z)
     local tepi = RADIUS_PULAU * (1 + 0.14 * math.noise(math.cos(sdt) * 2.3 + 5.5, math.sin(sdt) * 2.3 + 2.5))
     local masuk = tepi - jarak -- positif = di daratan
     if masuk < 0 then
-        h = lerp(-0.8, -20, halus(-masuk / 55))
+        h = lerp(-0.8, -56, halus(-masuk / 150))
     elseif masuk < 30 then
         h = lerp(-0.8, 1.4, masuk / 30)
     elseif masuk < 130 then
@@ -475,24 +537,45 @@ local function tinggiTanah(x, z)
     end
     
     local tepiAir = fd > 0.02 or js < lebar + 14
-    return math.clamp(h, -22, 148), masuk, tepiAir
+    return math.clamp(h, -60, 148), masuk, tepiAir
 end
  
+-- material dasar air menurut kedalaman (permukaan air di y = AIR)
+local function dasarAir(h)
+    local dalam = AIR - h
+    if dalam < 1.2 then
+        return Enum.Material.Sand
+    elseif dalam < 3 then
+        return Enum.Material.Salt
+    elseif dalam < 5.5 then
+        return Enum.Material.Limestone
+    elseif dalam < 9 then
+        return Enum.Material.Pavement
+    end
+    return Enum.Material.Asphalt
+end
+
 aman("terrain", function()
     pcall(function()
-        terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(96, 128, 56))
-        terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(80, 112, 46))
-        terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(106, 86, 62))
+        terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(104, 138, 66))
+        terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(98, 134, 62))
+        terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(112, 108, 98))
         terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(112, 106, 102))
         terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(214, 194, 150))
         terrain:SetMaterialColor(Enum.Material.Mud, Color3.fromRGB(70, 56, 44))
+        -- warna dasar air menurut kedalaman (air terrain tembus pandang, jadi warna dasar ikut terlihat):
+        -- dangkal = toska muda, makin dalam = biru, terdalam = biru tua
+        terrain:SetMaterialColor(Enum.Material.Salt, Color3.fromRGB(150, 208, 196))
+        terrain:SetMaterialColor(Enum.Material.Limestone, Color3.fromRGB(78, 158, 178))
+        terrain:SetMaterialColor(Enum.Material.Pavement, Color3.fromRGB(36, 100, 144))
+        terrain:SetMaterialColor(Enum.Material.Asphalt, Color3.fromRGB(14, 42, 88))
     end)
     pcall(function()
-        terrain.Decoration = false
+        terrain.Decoration = true   -- rumput 3D (bilah) kembali di material Grass
     end)
-    terrain.WaterColor = Color3.fromRGB(38, 92, 108)
-    terrain.WaterTransparency = 0.8
-    terrain.WaterReflectance = 0.85
+    terrain.WaterColor = Color3.fromRGB(52, 128, 150)
+    terrain.WaterTransparency = 0.78
+    terrain.WaterReflectance = 0.3   -- dulu 0.85 (terlalu seperti cermin dan menyilaukan)
     terrain.WaterWaveSize = 0.08
     terrain.WaterWaveSpeed = 6
     
@@ -503,13 +586,21 @@ aman("terrain", function()
     
     local grid, pantai, basah = {}, {}, {}
     pcall(function()
-        terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(98, 94, 88))
+        terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(128, 124, 116))
     end)
     for i = 0, N + 1 do
         grid[i], pantai[i], basah[i] = {}, {}, {}
         local wx = X0 + (i - 1) * RES + RES / 2
         for k = 0, N + 1 do
-            grid[i][k], pantai[i][k], basah[i][k] = tinggiTanah(wx, Z0 + (k - 1) * RES + RES / 2)
+            local wzg = Z0 + (k - 1) * RES + RES / 2
+            grid[i][k], pantai[i][k], basah[i][k] = tinggiTanah(wx, wzg)
+            -- tanah di bawah dermaga diratakan rendah supaya tidak menyembul ke lantai papan
+            if wzg < -8 and wzg > -120 then
+                local f = 1 - halus((math.abs(wx) - 10) / 5)
+                if f > 0 and grid[i][k] > 0.0 then
+                    grid[i][k] = lerp(grid[i][k], 0.0, f)   -- tanah jauh di bawah papan (dasar papan y 1.0)
+                end
+            end
         end
         if i % 10 == 0 then
             task.wait()
@@ -534,20 +625,20 @@ aman("terrain", function()
                 local lereng = math.sqrt(hx * hx + hz * hz) / (2 * RES)
                 local fd = faktorDanau(wx, wz)
                 
-                local atas = Enum.Material.Grass
+                local atas = Enum.Material.Grass   -- Grass: menumbuhkan bilah rumput 3D (dikembalikan)
                 local acakW = math.noise(wx * 0.035 + 3.7, wz * 0.035 + 9.1)
                 if h < AIR - 0.2 then
-                    atas = (h > -4 or fd < 0.02) and Enum.Material.Sand or Enum.Material.Mud
+                    atas = dasarAir(h)
                 elseif basah[i][k] and h < 1.8 then
                     -- tepi danau & sungai: campuran pasir, batu, tanah, rumput
                     if acakW > 0.08 then
                         atas = Enum.Material.Sand
                     elseif acakW < -0.22 then
                         atas = Enum.Material.Slate
-                    elseif acakW < -0.08 then
-                        atas = Enum.Material.Mud
+                    else
+                        atas = Enum.Material.Grass
                     end
-                elseif wz < AIR_TERJUN_Z + 6 and wz > AIR_TERJUN_Z - 30 and math.abs(wx) < 48 and h < 24 then
+                elseif wz < AIR_TERJUN_Z + 6 and wz > AIR_TERJUN_Z - 70 and math.abs(wx) < 48 and h < 62 then
                     atas = acakW > 0 and Enum.Material.Slate or Enum.Material.Rock -- teras air terjun
                 elseif pantai[i][k] < 34 then
                     atas = Enum.Material.Sand
@@ -555,7 +646,7 @@ aman("terrain", function()
                     atas = Enum.Material.Snow
                 elseif lereng > 0.95 + acakW * 0.4 or h > 66 + acakW * 18 then
                     if lereng < 0.6 and acakW > 0.02 then
-                        atas = Enum.Material.LeafyGrass
+                        atas = Enum.Material.Grass
                     elseif math.noise(wx * 0.06, wz * 0.06 + 4.5) > 0.12 then
                         atas = Enum.Material.Slate
                     else
@@ -565,22 +656,23 @@ aman("terrain", function()
                     local bercak = math.noise(wx * 0.045 + 21.7, wz * 0.045 + 8.3)
                     -- halaman di sekitar dermaga & spawn: rumput penuh, tanpa bercak tanah gundul
                     local halamanDermaga = math.abs(wx) < 48 and wz > -28 and wz < 40
-                    if bercak > 0.3 then
-                        atas = Enum.Material.LeafyGrass
-                    elseif bercak < -0.32 and not halamanDermaga then
-                        atas = Enum.Material.Ground
-                    end
+                    -- seluruh padang rumput
+                    atas = Enum.Material.Grass
                     if h > 30 and math.noise(wx * 0.03 + 50, wz * 0.03 + 50) > 0.3 then
                         atas = Enum.Material.Rock
                     end
-                    -- tanah padat di sekitar api unggun
+                    -- area api unggun: batu rata (bukan tanah)
                     if math.sqrt((wx - 30) ^ 2 + (wz - 24) ^ 2) < 8 then
-                        atas = Enum.Material.Ground
+                        atas = Enum.Material.Slate
                     end
                 end
                 
                 if (atas == Enum.Material.Grass or atas == Enum.Material.LeafyGrass) and tanpaRumput(wx, wz) then
-                    atas = Enum.Material.Ground
+                    atas = Enum.Material.Slate
+                end
+                -- koridor dermaga: tidak ada rumput / tanah di bawah & sekitar papan, diganti pasir
+                if math.abs(wx) < 17 and wz < -4 and wz > -125 and (atas == Enum.Material.Grass or atas == Enum.Material.LeafyGrass or atas == Enum.Material.Mud or atas == Enum.Material.Ground) then
+                    atas = Enum.Material.Sand
                 end
                 
                 for j = 1, TINGGI_VOXEL do
@@ -589,13 +681,13 @@ aman("terrain", function()
                     if o > 0 then
                         if h - bawah > RES * 1.5 then
                             local tebing = h > 38 or lereng > 0.8
-                            mat[a][j][k] = tebing and Enum.Material.Rock or Enum.Material.Ground
+                            mat[a][j][k] = Enum.Material.Rock   -- lapisan dalam: batu, tidak ada tanah cokelat
                         else
                             mat[a][j][k] = atas
                         end
                         occ[a][j][k] = o
                     else
-                        local w = math.clamp((AIR - bawah) / RES, 0, 1)
+                        local w = math.clamp(((airKolamTerjun(wx, wz) or AIR) - bawah) / RES, 0, 1)
                         if w > 0 then
                             mat[a][j][k] = Enum.Material.Water
                             occ[a][j][k] = w
@@ -618,7 +710,7 @@ end)
  
 -- ===== LAUT di sekeliling daratan (air asli, bisa direnangi) =====
 aman("laut", function()
-    local LAPIS = 6 -- dari Y -24 sampai 0
+    local LAPIS = 16 -- dari Y -64 sampai 0
     local function isiLaut(xa, xb, za, zb)
         for x = xa, xb - 1, 128 do
             for z = za, zb - 1, 128 do
@@ -631,7 +723,7 @@ aman("laut", function()
                         local bawah = Y0 + (j - 1) * RES
                         local m, o = Enum.Material.Water, math.clamp((AIR - bawah) / RES, 0, 1)
                         if j == 1 then
-                            m, o = Enum.Material.Sand, 1
+                            m, o = Enum.Material.Asphalt, 1   -- dasar laut dalam: biru tua
                         end
                         for k = 1, lz / RES do
                             mat[a][j][k], occ[a][j][k] = m, o
@@ -661,11 +753,11 @@ aman("cakrawala", function()
     end)
     local function lempeng(x1, x2, z1, z2)
         local p = Instance.new("Part")
-        p.Size = Vector3.new(x2 - x1, 1, z2 - z1)
+        p.Size = Vector3.new(math.min(x2 - x1 + 4, 2048), 1, math.min(z2 - z1 + 4, 2048))   -- +4: saling menimpa, tidak ada celah / garis sambungan
         p.Position = Vector3.new((x1 + x2) / 2, AIR - 1.3, (z1 + z2) / 2)
-        p.Color = Color3.fromRGB(38, 92, 108)
-        p.Material = Enum.Material.Glass
-        p.Reflectance = 0.15
+        p.Color = Color3.fromRGB(24, 74, 112)
+        p.Material = Enum.Material.SmoothPlastic   -- bukan Glass: Glass memantulkan cahaya dan membuat garis terang di lempeng
+        p.Reflectance = 0
         p.Anchored = true
         p.CanCollide = false
         p.CanTouch = false
@@ -673,26 +765,20 @@ aman("cakrawala", function()
         p.CastShadow = false
         p.Parent = laut
     end
-    local cx, cz, U = PUSAT_PULAU.X, PUSAT_PULAU.Z, 2048
-    for i = -3, 3 do
-        for k = -3, 3 do
-            if i ~= 0 or k ~= 0 then
-                lempeng(cx + i * U - U / 2, cx + i * U + U / 2, cz + k * U - U / 2, cz + k * U + U / 2)
+    -- lempeng HANYA di luar air asli (terrain). Dulu menimpa air asli sehingga terlihat kotak gelap saat menyelam
+    local DALAM, LUAR, U = LAUT_SETENGAH, LAUT_SETENGAH + 6 * 2048, 2048
+    local cx, cz = 0, -112
+    local function petak(x1, x2, z1, z2)
+        for x = x1, x2 - 1, U do
+            for z = z1, z2 - 1, U do
+                lempeng(cx + x, cx + math.min(x + U, x2), cz + z, cz + math.min(z + U, z2))
             end
         end
     end
-    -- petak tengah: berlubang bulat seukuran pulau
-    local R = RADIUS_PULAU * 1.2
-    for z = -U / 2, U / 2 - 1, 64 do
-        local dekat = (z <= 0 and z + 64 >= 0) and 0 or math.min(math.abs(z), math.abs(z + 64))
-        if dekat >= R then
-            lempeng(cx - U / 2, cx + U / 2, cz + z, cz + z + 64)
-        else
-            local w = math.sqrt(R * R - dekat * dekat)
-            lempeng(cx - U / 2, cx - w, cz + z, cz + z + 64)
-            lempeng(cx + w, cx + U / 2, cz + z, cz + z + 64)
-        end
-    end
+    petak(-LUAR, -DALAM, -LUAR, LUAR)
+    petak(DALAM, LUAR, -LUAR, LUAR)
+    petak(-DALAM, DALAM, -LUAR, -DALAM)
+    petak(-DALAM, DALAM, DALAM, LUAR)
     laut.Parent = dunia
 end)
  
@@ -700,51 +786,41 @@ end)
 aman("goa", function()
     local tz = AIR_TERJUN_Z
     local g = Random.new(41)
-    -- bagian dalam goa dibuat gelap (basalt) sebelum dilubangi
-    terrain:FillBlock(CFrame.new(0, 44, tz - 56), Vector3.new(52, 24, 36), Enum.Material.Basalt)
-    -- mulut goa lebar dan tidak beraturan, makin ke dalam makin sempit
-    for i = 0, 9 do
-        local setengah = 14 - i * 1.1
-        for _, f in ipairs({-1, -0.5, 0, 0.5, 1}) do
-            local pusat = Vector3.new(f * setengah + g:NextNumber(-2, 2), 41 + g:NextNumber(-0.5, 2.5) - math.abs(f) * 2, tz - 26 - i * 4)
-            terrain:FillBall(pusat, g:NextNumber(7.5, 11), Enum.Material.Air)
-        end
+    local M = Enum.Material
+    local function blok(x1, x2, y1, y2, z1, z2, bahan) -- batas relatif: z terhadap tz
+        terrain:FillBlock(CFrame.new((x1 + x2) / 2, (y1 + y2) / 2, tz + (z1 + z2) / 2),
+            Vector3.new(x2 - x1, y2 - y1, z2 - z1), bahan)
     end
-    terrain:FillBlock(CFrame.new(0, 23, tz - 44), Vector3.new(48, 18, 44), Enum.Material.Rock)  -- lantai goa + dinding di bawahnya
-    terrain:FillBlock(CFrame.new(0, 34, tz - 42), Vector3.new(32, 4, 36), Enum.Material.Water) -- air sumber
-    -- kolam lebar di teras
-    terrain:FillBlock(CFrame.new(0, 14, tz - 12), Vector3.new(48, 4, 20), Enum.Material.Water)
-    -- bongkahan batu tidak beraturan
     local function bongkah(x, y, z, r)
-        local m = g:NextNumber() < 0.5 and Enum.Material.Rock or Enum.Material.Slate
-        terrain:FillBall(Vector3.new(x, y, z), r, m)
-        terrain:FillBall(Vector3.new(x + g:NextNumber(-r, r) * 0.7, y - r * 0.4, z + g:NextNumber(-r, r) * 0.7), r * 0.75, m)
+        local m = g:NextNumber() < 0.5 and M.Rock or M.Slate
+        terrain:FillBall(Vector3.new(x, y, tz + z), r, m)
+        terrain:FillBall(Vector3.new(x + g:NextNumber(-r, r) * 0.7, y - r * 0.5, tz + z + g:NextNumber(-r, r) * 0.4), r * 0.75, m)
     end
+    -- Tebing & kedua kolam sudah dipahat di peta ketinggian (kolamAirTerjun). Di sini hanya batu hiasan di luar kolam.
     for _, sisi in ipairs({-1, 1}) do
-        -- bingkai mulut goa
-        bongkah(sisi * 25, 34, tz - 27, 6.5)
-        bongkah(sisi * 26, 43, tz - 30, 5.5)
-        bongkah(sisi * 20, 53, tz - 32, 6)
-        bongkah(sisi * 9, 56, tz - 33, 4.5)
-        bongkah(sisi * 28, 24, tz - 24, 7)
-        -- pinggir teras
-        bongkah(sisi * 29, 16, tz - 12, 6)
-        bongkah(sisi * 30, 13, tz - 2, 6.5)
-        bongkah(sisi * 31, 4, tz + 2, 7)
-        -- kaki air terjun
-        bongkah(sisi * 33, -2, tz + 11, 5)
-        bongkah(sisi * 42, -2, tz + 14, 3.5)
+        for y = 30, 70, 10 do
+            bongkah(sisi * g:NextNumber(36, 40), y, -32 + g:NextNumber(-3, 3), g:NextNumber(4, 6))
+        end
+        bongkah(sisi * 33, 14, 0, 6)
+        bongkah(sisi * 29, -1, 7, 5)
     end
-    -- batu di bibir & dasar yang membelah aliran (membuat air terbagi alami)
-    bongkah(-8, 33, tz - 25, 2.8)
-    bongkah(11, 32.5, tz - 25, 2.4)
-    bongkah(-13, 14, tz - 3, 3.2)
-    bongkah(7, 14.5, tz - 3, 2.6)
-    bongkah(-19, -1, tz + 8, 3.5)
-    bongkah(3, -2.5, tz + 13, 2.8)
-    bongkah(20, -1.5, tz + 9, 3.8)
+    -- batu bulat di tepian & di bibir kolam: memecah tirai jadi beberapa aliran seperti air terjun asli
+    for _, b in ipairs({
+        {-24, 54, -50, 4}, {23, 54, -42, 3.5}, {-20, 54, -60, 3}, {18, 55, -62, 4.5},
+        {-4, 51.5, -31, 2.4}, {9, 51.2, -30, 1.8}, {-15, 52, -32, 2.6}, {16, 52, -33, 2.8},
+        {-29, 26, -22, 3.5}, {28, 26, -12, 3}, {-26, 26, -8, 2.5}, {30, 26, -26, 3.2},
+        {-9, 23.6, -3, 2.2}, {4, 23.3, -2, 1.6}, {14, 23.8, -3, 2.4}, {-20, 24, -4, 2.6},
+    }) do
+        bongkah(b[1], b[2], b[3], b[4])
+    end
+    -- genangan di kaki tebing
+    blok(-24, 24, -1.5, 30, 0, 20, M.Air)
+    blok(-28, 28, -14, -1.5, 0, 20, M.Water)
+    -- batu kecil di bibir & di kaki: memecah aliran
+    bongkah(-13, -1, 10, 3.2)
+    bongkah(15, -2, 12, 3.5)
 end)
- 
+
 do -- jalur sungai dipakai ScriptServer_Alam untuk menaruh batu di tepinya
 local data = {}
 for i = 1, #sungai, 2 do
@@ -813,8 +889,8 @@ local function chochin(x, y, z, besar, bercahaya)
     if bercahaya then
         local c = Instance.new("PointLight")
         c.Color = Color3.fromRGB(255, 170, 100)
-        c.Range = 20
-        c.Brightness = 1.4
+        c.Range = 14
+        c.Brightness = 0.9
         c.Shadows = false
         c.Parent = badan
         lampuKedip(c, 1.4)
@@ -837,11 +913,11 @@ local function tiangLampu(x, y, z, tinggi)
     end
     local c = Instance.new("PointLight")
     c.Color = Color3.fromRGB(255, 185, 110)
-    c.Range = 26
-    c.Brightness = 1.8
+    c.Range = 20
+    c.Brightness = 1.1
     c.Shadows = false
     c.Parent = kaca
-    lampuKedip(c, 1.8)
+    lampuKedip(c, 1.1)
 end
  
 -- Pagar kayu lurus (sejajar sumbu X atau Z)
@@ -1019,9 +1095,10 @@ aman("dermaga", function()
             tiang(sx, zz)
         end
     end
-    for zz = -24, Z_JALAN + 4, -15 do
-        for _, sx in ipairs({-7.2, 7.2}) do
-            tiangLampu(sx, AT, zz, TINGGI_LENTERA_DERMAGA)
+    -- lentera dermaga: 6 tiang = 3 pasang (kiri & kanan) di awal masuk, tengah, dan ujung
+    for _, zl in ipairs({-22, -61, -99}) do
+        for _, xl in ipairs({-7.2, 7.2}) do
+            tiangLampu(xl, AT, zl, TINGGI_LENTERA_DERMAGA)
         end
     end
     
@@ -1102,7 +1179,7 @@ aman("dermaga", function()
             silV(Vector3.new(sx, AT + 0.35, sz), 0.7, 2.2, batuTua, Enum.Material.Slate)  -- alas batu
             buat(Vector3.new(1.1, TIANG_T, 1.1), CFrame.new(sx, AT + TIANG_T / 2, sz), kayuGelap, Enum.Material.Wood)
             buat(Vector3.new(1.5, 0.5, 1.5), CFrame.new(sx, AT + TIANG_T - 0.25, sz), hitamTua, Enum.Material.Wood) -- kepala tiang
-            chochin(sx * 0.86, AT + TIANG_T - 5, sz, 0.9, sz == pzB)
+            chochin(sx * 0.86, AT + TIANG_T - 5, sz, 0.9, false) -- tanpa cahaya (lampion tengah sudah cukup)
         end
     end
     -- balok keliling atas & penguat tengah
@@ -1161,19 +1238,7 @@ aman("dermaga", function()
         silV(Vector3.new(p[1], AT + 1.6, p[2]), 0.18, 1.88, hitamTua, Enum.Material.Metal)
     end
     
-    -- pot bunga
-    local bunga = {Color3.fromRGB(255, 150, 170), Color3.fromRGB(255, 225, 120), Color3.fromRGB(170, 130, 230)}
-    for i, p in ipairs({{-13.4, -86.6}, {13.4, -86.6}, {-5.6, -13.8}, {5.6, -13.8}}) do
-        geserZ = (p[2] < -50) and -PERPANJANG_DERMAGA or 0 -- pot di pangkal dermaga tidak ikut bergeser
-        silV(Vector3.new(p[1], AT + 0.6, p[2]), 1.2, 1.5, Color3.fromRGB(150, 90, 60), Enum.Material.Slate)
-        elips(Vector3.new(1.9, 1.2, 1.9), CFrame.new(p[1], AT + 1.5, p[2]), Color3.fromRGB(66, 108, 48), Enum.Material.LeafyGrass)
-        for k = 0, 4 do
-            local t = k / 5 * math.pi * 2
-            tanpaFisika(buat(Vector3.new(0.45, 0.45, 0.45),
-            CFrame.new(p[1] + math.cos(t) * 0.6, AT + 2, p[2] + math.sin(t) * 0.6),
-            bunga[i % 3 + 1], Enum.Material.SmoothPlastic, Enum.PartType.Ball))
-        end
-    end
+    -- (pot bunga berumput & tanah di dermaga dihapus)
     geserZ = 0
 end)
  

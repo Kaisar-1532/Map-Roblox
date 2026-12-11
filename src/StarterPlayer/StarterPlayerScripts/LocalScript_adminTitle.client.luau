@@ -70,6 +70,30 @@ local function parseSubTitles(subStr)
     return parts
 end
  
+-- Nama pemain + level mancing di sebelah kanannya: "RanG Lvl 4"
+local function levelPemain(p)
+    local ls = p:FindFirstChild("leaderstats")
+    local lv = ls and ls:FindFirstChild("Level")
+    return lv and lv.Value or nil
+end
+local function namaDenganLevel(p)
+    local nama = p.DisplayName:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
+    local lv = levelPemain(p)
+    if not lv then
+        return nama
+    end
+    return nama .. ' <font color="#FFD166">Lvl ' .. lv .. "</font>"
+end
+local function segarkanNama(p)
+    local char = p.Character
+    local head = char and char:FindFirstChild("Head")
+    local bb = head and head:FindFirstChild("TitleKepala")
+    local lbl = bb and bb:FindFirstChild("NamaPemain")
+    if lbl then
+        lbl.Text = namaDenganLevel(p)
+    end
+end
+
 -- ===== OVERHEAD TITLE DI ATAS KEPALA (UKURAN DIKUNCI KE SKALA 3D AVATAR) =====
 local function refreshOverhead(targetPlayer)
     local char = targetPlayer.Character
@@ -230,7 +254,8 @@ local function refreshOverhead(targetPlayer)
     lblName.LayoutOrder = 3
     lblName.Size = UDim2.new(1, 0, 0.22, 0)
     lblName.BackgroundTransparency = 1
-    lblName.Text = targetPlayer.DisplayName
+    lblName.RichText = true
+    lblName.Text = namaDenganLevel(targetPlayer)
     lblName.Font = Enum.Font.GothamSemibold
     lblName.TextScaled = true
     lblName.TextColor3 = Color3.fromRGB(235, 240, 248)
@@ -250,6 +275,17 @@ local function hookPlayerOverhead(p)
     if p.Character then
         task.spawn(onChar, p.Character)
     end
+    -- level mancing berubah (leaderstats dibuat server setelah pemain masuk)
+    task.spawn(function()
+        local ls = p:WaitForChild("leaderstats", 30)
+        local lv = ls and ls:WaitForChild("Level", 30)
+        if lv then
+            lv:GetPropertyChangedSignal("Value"):Connect(function()
+                segarkanNama(p)
+            end)
+            segarkanNama(p)
+        end
+    end)
     for _, attr in ipairs({"CustomTitle", "CustomTitleFont", "CustomTitleColor", "SubTitle", "SubTitles", "AdminRank", "IsInvisible"}) do
         p:GetAttributeChangedSignal(attr):Connect(function()
             refreshOverhead(p)

@@ -37,22 +37,22 @@ local VOLUME_SUARA = {
 -- ===== PRESET SUASANA (TERMASUK CUACA MEMANCING: CERAH & BADAI) =====
 local SUASANA = {
 	{
-		nama = "Cerah", jam = 10.6, terang = 3.2,
+		nama = "Cerah", jam = 10.6, terang = 2.2,
 		ambient = Color3.fromRGB(108, 122, 134), luar = Color3.fromRGB(145, 162, 178),
-		geserAtas = Color3.fromRGB(255, 245, 224), eksposur = 0.08,
-		atm = { Density = 0.22, Offset = 0.2, Color = Color3.fromRGB(198, 224, 248), Decay = Color3.fromRGB(130, 172, 225), Glare = 0.45, Haze = 1.4 },
+		geserAtas = Color3.fromRGB(255, 245, 224), eksposur = -0.2,
+		atm = { Density = 0.22, Offset = 0.2, Color = Color3.fromRGB(198, 224, 248), Decay = Color3.fromRGB(130, 172, 225), Glare = 0.1, Haze = 1.4 },
 		warna = { Brightness = 0.04, Contrast = 0.08, Saturation = 0.12, TintColor = Color3.fromRGB(255, 252, 244) },
-		bloom = { Intensity = 0.45, Threshold = 1.1 },
+		bloom = { Intensity = 0.18, Threshold = 1.7 },
 		awan = { Cover = 0.35, Density = 0.4, Color = Color3.fromRGB(248, 250, 255) },
 		lampu = 0.3, kunang = 0, kabut = 0.15, hujan = false, badai = false, ombakSize = 0.08, ombakSpeed = 6,
 	},
 	{
-		nama = "Senja", jam = 17.6, terang = 3,
+		nama = "Senja", jam = 17.6, terang = 2.1,
 		ambient = Color3.fromRGB(80, 62, 72), luar = Color3.fromRGB(120, 95, 100),
-		geserAtas = Color3.fromRGB(255, 175, 110), eksposur = 0.1,
-		atm = { Density = 0.32, Offset = 0.25, Color = Color3.fromRGB(255, 200, 160), Decay = Color3.fromRGB(255, 140, 90), Glare = 0.6, Haze = 2.2 },
-		warna = { Brightness = 0.02, Contrast = 0.1, Saturation = 0.2, TintColor = Color3.fromRGB(255, 236, 222) },
-		bloom = { Intensity = 0.6, Threshold = 1.05 },
+		geserAtas = Color3.fromRGB(255, 175, 110), eksposur = -0.2,
+		atm = { Density = 0.32, Offset = 0.25, Color = Color3.fromRGB(255, 200, 160), Decay = Color3.fromRGB(255, 140, 90), Glare = 0.12, Haze = 2.2 },
+		warna = { Brightness = 0.02, Contrast = 0.05, Saturation = 0.2, TintColor = Color3.fromRGB(255, 236, 222) },
+		bloom = { Intensity = 0.2, Threshold = 1.7 },
 		awan = { Cover = 0.5, Density = 0.5, Color = Color3.fromRGB(255, 185, 160) },
 		lampu = 1, kunang = 0.6, kabut = 0.6, hujan = false, badai = false, ombakSize = 0.08, ombakSpeed = 6,
 	},
@@ -62,9 +62,9 @@ local SUASANA = {
 		geserAtas = Color3.fromRGB(120, 140, 220), eksposur = 0.3,
 		atm = { Density = 0.35, Offset = 0, Color = Color3.fromRGB(110, 130, 190), Decay = Color3.fromRGB(50, 60, 110), Glare = 0, Haze = 1.2 },
 		warna = { Brightness = 0.03, Contrast = 0.12, Saturation = 0, TintColor = Color3.fromRGB(205, 220, 255) },
-		bloom = { Intensity = 1.0, Threshold = 0.8 },
+		bloom = { Intensity = 0.45, Threshold = 1.2 },
 		awan = { Cover = 0.35, Density = 0.4, Color = Color3.fromRGB(70, 80, 120) },
-		lampu = 1.7, kunang = 2.2, kabut = 0.9, hujan = false, badai = false, ombakSize = 0.1, ombakSpeed = 7,
+		lampu = 1.2, kunang = 2.2, kabut = 0.9, hujan = false, badai = false, ombakSize = 0.1, ombakSpeed = 7,
 	},
 	{
 		nama = "Hujan", jam = 15, terang = 1.4,
@@ -72,17 +72,17 @@ local SUASANA = {
 		geserAtas = Color3.fromRGB(0, 0, 0), eksposur = -0.1,
 		atm = { Density = 0.5, Offset = 0, Color = Color3.fromRGB(150, 160, 170), Decay = Color3.fromRGB(110, 120, 135), Glare = 0, Haze = 4 },
 		warna = { Brightness = -0.02, Contrast = 0.05, Saturation = -0.15, TintColor = Color3.fromRGB(225, 235, 245) },
-		bloom = { Intensity = 0.3, Threshold = 1.1 },
+		bloom = { Intensity = 0.12, Threshold = 1.7 },
 		awan = { Cover = 0.92, Density = 0.8, Color = Color3.fromRGB(110, 115, 125) },
 		lampu = 1.3, kunang = 0, kabut = 1.4, hujan = true, badai = false, ombakSize = 0.26, ombakSpeed = 11,
 	},
 	{
-		nama = "Kabut", jam = 6.3, terang = 2,
+		nama = "Kabut", jam = 6.3, terang = 1.7,
 		ambient = Color3.fromRGB(110, 105, 115), luar = Color3.fromRGB(150, 140, 150),
 		geserAtas = Color3.fromRGB(255, 205, 170), eksposur = 0.05,
-		atm = { Density = 0.55, Offset = 0.1, Color = Color3.fromRGB(225, 215, 225), Decay = Color3.fromRGB(200, 170, 170), Glare = 0.3, Haze = 7 },
+		atm = { Density = 0.55, Offset = 0.1, Color = Color3.fromRGB(225, 215, 225), Decay = Color3.fromRGB(200, 170, 170), Glare = 0.08, Haze = 7 },
 		warna = { Brightness = 0.03, Contrast = 0, Saturation = -0.05, TintColor = Color3.fromRGB(255, 245, 240) },
-		bloom = { Intensity = 0.5, Threshold = 1.05 },
+		bloom = { Intensity = 0.2, Threshold = 1.6 },
 		awan = { Cover = 0.6, Density = 0.5, Color = Color3.fromRGB(255, 225, 215) },
 		lampu = 0.5, kunang = 0.4, kabut = 2.4, hujan = false, badai = false, ombakSize = 0.06, ombakSpeed = 5,
 	},
@@ -92,7 +92,7 @@ local SUASANA = {
 		geserAtas = Color3.fromRGB(70, 90, 130), eksposur = -0.25,
 		atm = { Density = 0.62, Offset = 0, Color = Color3.fromRGB(92, 106, 128), Decay = Color3.fromRGB(58, 68, 86), Glare = 0, Haze = 5.5 },
 		warna = { Brightness = -0.04, Contrast = 0.14, Saturation = -0.24, TintColor = Color3.fromRGB(190, 210, 238) },
-		bloom = { Intensity = 0.45, Threshold = 0.95 },
+		bloom = { Intensity = 0.25, Threshold = 1.3 },
 		awan = { Cover = 1, Density = 0.96, Color = Color3.fromRGB(54, 62, 78) },
 		lampu = 1.8, kunang = 0, kabut = 1.9, hujan = true, badai = true, ombakSize = 0.52, ombakSpeed = 16,
 	},
@@ -732,4 +732,45 @@ if atmosfer and koreksi then
 	-- Mulai default dengan Senja seperti bawaan map
 	terapkan(SUASANA[2], true)
 	tombolUtama.Text = IKON[SUASANA[2].nama]
+end
+
+-- air di goa & kolam terlihat mengalir
+do
+    local Koleksi = game:GetService("CollectionService")
+    game:GetService("RunService").RenderStepped:Connect(function()
+        local waktu = os.clock()
+        for _, t in Koleksi:GetTagged("AirMengalir") do
+            t.OffsetStudsV = -(waktu * (t:GetAttribute("Laju") or 3)) % t.StudsPerTileV
+        end
+    end)
+end
+
+-- guratan air terjun meluncur turun (transparansi Beam digeser tiap 1/20 detik)
+do
+    local Koleksi = game:GetService("CollectionService")
+    local jeda = 0
+    game:GetService("RunService").Heartbeat:Connect(function(dt)
+        jeda += dt
+        if jeda < 0.05 then return end
+        jeda = 0
+        local waktu = os.clock()
+        local kamera = workspace.CurrentCamera
+        for _, b in Koleksi:GetTagged("UntaiAir") do
+            local induk = b.Parent
+            if not (induk and kamera) or (kamera.CFrame.Position - induk.Position).Magnitude > 600 then continue end
+            local dasar, amp = b:GetAttribute("Dasar") or 0.3, b:GetAttribute("Amp") or 0.5
+            local ulang, fase = b:GetAttribute("Ulang") or 2, b:GetAttribute("Fase") or 0
+            local laju = b:GetAttribute("Laju") or 0.9
+            local titik = table.create(20)
+            for i = 0, 19 do
+                local u = i / 19 -- sebanding waktu jatuh, jadi guratan memanjang di bawah seperti air asli
+                local a = (u * ulang - waktu * laju * ulang + fase) * math.pi * 2
+                local gel = 0.5 + 0.35 * math.sin(a) + 0.15 * math.sin(a * 2.3 + fase * 9)
+                local nilai = math.clamp(dasar + amp * gel, 0, 1)
+                if i == 19 then nilai = math.max(nilai, 0.7) end
+                titik[i + 1] = NumberSequenceKeypoint.new(u, nilai)
+            end
+            b.Transparency = NumberSequence.new(titik)
+        end
+    end)
 end
