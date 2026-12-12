@@ -151,7 +151,7 @@ walletValue.Parent = walletBtn
  
 local walletPopover = Instance.new("TextLabel")
 walletPopover.AnchorPoint = Vector2.new(0, 1)
-walletPopover.Position = UDim2.new(0, 12, 1, -62)
+walletPopover.Position = UDim2.new(0, 12, 1, -90)
 walletPopover.Size = UDim2.new(0, 278, 0, 62)
 walletPopover.BackgroundColor3 = GELAP
 walletPopover.BackgroundTransparency = 0.06
@@ -173,6 +173,125 @@ local function syncWallet()
 end
 syncWallet()
 player:GetAttributeChangedSignal("Coins"):Connect(syncWallet)
+
+-- ===== STATUS LUCK GLOBAL DI ATAS SALDO UANG =====
+local luckFolder = ReplicatedStorage:WaitForChild("LX_LuckFishing", 20)
+local luckStatusRemote = luckFolder and luckFolder:WaitForChild("Aksi", 10)
+local luckAnnouncement = luckFolder and luckFolder:WaitForChild("Pengumuman", 10)
+local luckHud = Instance.new("TextLabel")
+luckHud.Name = "LuckGlobalStatus"
+luckHud.AnchorPoint = Vector2.new(0, 1)
+luckHud.Position = UDim2.new(0, 12, 1, -62)
+luckHud.Size = UDim2.new(0, 190, 0, 24)
+luckHud.BackgroundColor3 = Color3.fromRGB(35, 85, 58)
+luckHud.BackgroundTransparency = 0.08
+luckHud.BorderSizePixel = 0
+luckHud.TextColor3 = Color3.fromRGB(220, 255, 225)
+luckHud.Font = Enum.Font.GothamBlack
+luckHud.TextSize = 10
+luckHud.Text = "🍀 LUCK x1"
+luckHud.Visible = true
+luckHud.Text = "🍀 LUCK FISHING x1 • MEMUAT..."
+luckHud.Parent = gui
+corner(luckHud, 7)
+
+-- Bersihkan tombol Luck Fishing mengambang dari versi lama.
+-- Kontrol yang benar tetap berada di dalam Panel Admin.
+task.defer(function()
+	local adminGui = playerGui:FindFirstChild("AdminTitleGui")
+	for _, item in ipairs(playerGui:GetDescendants()) do
+		if item:IsA("TextButton") and not (adminGui and item:IsDescendantOf(adminGui)) then
+			local label = string.lower((item.Name or "") .. " " .. (item.Text or ""))
+			if string.find(label, "luckfishingbutton", 1, true)
+				or string.find(label, "luck fishing", 1, true)
+				or string.find(label, "tombol luck", 1, true) then
+				item:Destroy()
+			end
+		end
+	end
+end)
+
+local luckEndsAt = 0
+local luckMultiplierNow = 1
+local function updateLuckHud(status)
+    if type(status) ~= "table" then return end
+    luckMultiplierNow = tonumber(status.multiplier) or 1
+    local remaining = tonumber(status.remaining) or 0
+    luckEndsAt = os.time() + remaining
+    luckHud.Visible = true
+    if status.active == true and remaining > 0 then
+        local mins = math.floor(remaining / 60)
+        local secs = remaining % 60
+        luckHud.Text = string.format("🍀 LUCK FISHING x%d • %02d:%02d", luckMultiplierNow, mins, secs)
+        luckHud.BackgroundColor3 = Color3.fromRGB(35, 105, 62)
+    else
+        luckHud.Text = "🍀 LUCK FISHING x1 • NONAKTIF"
+        luckHud.BackgroundColor3 = Color3.fromRGB(55, 60, 68)
+    end
+end
+
+if luckStatusRemote then
+    task.spawn(function()
+        local ok, status = pcall(function()
+            return luckStatusRemote:InvokeServer("status")
+        end)
+        if ok then updateLuckHud(status) end
+    end)
+end
+
+local luckToast = Instance.new("TextLabel")
+luckToast.Name = "LuckGlobalAnnouncement"
+luckToast.AnchorPoint = Vector2.new(0.5, 0)
+luckToast.Position = UDim2.new(0.5, 0, 0, 4)
+luckToast.Size = UDim2.new(0.88, 0, 0, 48)
+luckToast.BackgroundColor3 = Color3.new(0, 0, 0)
+luckToast.BackgroundTransparency = 0.45
+luckToast.BorderSizePixel = 0
+luckToast.TextColor3 = Color3.new(1, 1, 1)
+luckToast.TextStrokeTransparency = 1
+luckToast.Font = Enum.Font.GothamBlack
+luckToast.TextSize = 14
+luckToast.TextWrapped = true
+luckToast.Visible = false
+luckToast.ZIndex = 50
+luckToast.Parent = gui
+corner(luckToast, 10)
+local luckToastId = 0
+if luckAnnouncement then
+    luckAnnouncement.OnClientEvent:Connect(function(info)
+        if type(info) ~= "table" then return end
+        if info.active then
+            local left = math.max(0, (tonumber(info.endsAt) or os.time()) - os.time())
+            updateLuckHud({active = true, multiplier = info.multiplier, remaining = left})
+        else
+            updateLuckHud({active = false, multiplier = 1, remaining = 0})
+        end
+        luckToastId += 1
+        local thisToast = luckToastId
+        luckToast.Text = tostring(info.message or "Luck Fishing diperbarui.")
+        luckToast.Visible = true
+        task.delay(6, function()
+            if luckToast.Parent and luckToastId == thisToast then luckToast.Visible = false end
+        end)
+    end)
+end
+
+task.spawn(function()
+    while gui.Parent do
+        task.wait(1)
+        if luckHud.Visible then
+            local remaining = math.max(0, luckEndsAt - os.time())
+            if remaining <= 0 then
+                luckMultiplierNow = 1
+                luckHud.Visible = true
+                luckHud.Text = "🍀 LUCK FISHING x1 • NONAKTIF"
+                luckHud.BackgroundColor3 = Color3.fromRGB(55, 60, 68)
+            else
+                luckHud.Text = string.format("🍀 LUCK FISHING x%d • %02d:%02d", luckMultiplierNow, math.floor(remaining / 60), remaining % 60)
+            end
+        end
+    end
+end)
  
 walletBtn.Activated:Connect(function()
     walletPopover.Visible = not walletPopover.Visible

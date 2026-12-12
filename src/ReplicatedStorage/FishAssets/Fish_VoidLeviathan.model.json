@@ -1,0 +1,7673 @@
+{
+  "ClassName": "Model",
+  "Children": [
+    {
+      "Name": "BodyHull",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.5654793,
+          12.393914,
+          19.784487,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          255,
+          255,
+          255
+        ],
+        "InitialSize": [
+          6.6827335,
+          1.0734992,
+          1.8739343
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/0",
+        "Size": [
+          6.6827335,
+          1.0734992,
+          1.8739343
+        ],
+        "TextureContent": "rbxtemp://rustudio/import/gltf/8/ac2604ceb1849106",
+        "Transparency": 0
+      },
+      "Children": [
+        {
+          "Name": "SurfaceAppearance",
+          "ClassName": "SurfaceAppearance",
+          "Properties": {
+            "AlphaMode": "Overlay",
+            "Color": [
+              0.99999994,
+              0.99999994,
+              0.99999994
+            ],
+            "ColorMapContent": "rbxtemp://rustudio/import/gltf/8/ac2604ceb1849106",
+            "MetalnessMapContent": "rbxtemp://rustudio/import/gltf_m/8/e4e980b2de07ab55",
+            "RoughnessMapContent": "rbxtemp://rustudio/import/gltf_r/8/d70de7af8fd63436"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "GillOperculumLeft",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.0669847,
+          12.475586,
+          20.055046,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          6,
+          11,
+          23
+        ],
+        "InitialSize": [
+          0.21099591,
+          0.34296355,
+          0.1063952
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/1",
+        "Size": [
+          0.21099591,
+          0.34296355,
+          0.1063952
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "GillSpike_-1_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.2959843,
+          12.554526,
+          20.037617,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.20070028,
+          0.047404677,
+          0.13066176
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/2",
+        "Size": [
+          0.20070028,
+          0.047404677,
+          0.13066176
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "GillSpike_-1_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.4549527,
+          12.501903,
+          20.040396,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.18751955,
+          0.06107589,
+          0.12767987
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/3",
+        "Size": [
+          0.18751955,
+          0.06107589,
+          0.12767987
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "GillSpike_-1_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.6126585,
+          12.435291,
+          20.020573,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.17167562,
+          0.08807051,
+          0.12025774
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/4",
+        "Size": [
+          0.17167562,
+          0.08807051,
+          0.12025774
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "GillOperculumRight",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.0778384,
+          12.4755335,
+          20.67646,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          6,
+          11,
+          23
+        ],
+        "InitialSize": [
+          0.21615541,
+          0.3431657,
+          0.0705958
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/5",
+        "Size": [
+          0.21615541,
+          0.3431657,
+          0.0705958
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "GillSpike_1_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.297587,
+          12.554522,
+          20.752436,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.19833517,
+          0.047561377,
+          0.1351555
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/6",
+        "Size": [
+          0.19833517,
+          0.047561377,
+          0.1351555
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "GillSpike_1_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.453232,
+          12.501666,
+          20.744646,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.18973929,
+          0.06135212,
+          0.12326157
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/7",
+        "Size": [
+          0.18973929,
+          0.06135212,
+          0.12326157
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "GillSpike_1_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.6076784,
+          12.436126,
+          20.69799,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.17792845,
+          0.08592308,
+          0.10966736
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/8",
+        "Size": [
+          0.17792845,
+          0.08592308,
+          0.10966736
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Upper_-1_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.4946637,
+          12.706192,
+          20.092918,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          12,
+          20,
+          37
+        ],
+        "InitialSize": [
+          0.21006435,
+          0.106660545,
+          0.061623015
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/9",
+        "Size": [
+          0.21006435,
+          0.106660545,
+          0.061623015
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Flank_-1_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.6886396,
+          12.54419,
+          19.997719,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          49,
+          46,
+          129
+        ],
+        "InitialSize": [
+          0.19163424,
+          0.10391739,
+          0.08651934
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/10",
+        "Size": [
+          0.19163424,
+          0.10391739,
+          0.08651934
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Upper_1_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.4907823,
+          12.705504,
+          20.654758,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          12,
+          20,
+          37
+        ],
+        "InitialSize": [
+          0.20682174,
+          0.10685611,
+          0.07418895
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/11",
+        "Size": [
+          0.20682174,
+          0.10685611,
+          0.07418895
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Flank_1_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.680972,
+          12.544056,
+          20.617176,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          49,
+          46,
+          129
+        ],
+        "InitialSize": [
+          0.18423694,
+          0.10389897,
+          0.105469346
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/12",
+        "Size": [
+          0.18423694,
+          0.10389897,
+          0.105469346
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Upper_-1_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.8346725,
+          12.683854,
+          19.958288,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          12,
+          20,
+          37
+        ],
+        "InitialSize": [
+          0.19002303,
+          0.10262287,
+          0.096488014
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/13",
+        "Size": [
+          0.19002303,
+          0.10262287,
+          0.096488014
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Flank_-1_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.027834,
+          12.506066,
+          19.802216,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          49,
+          46,
+          129
+        ],
+        "InitialSize": [
+          0.16695255,
+          0.09991413,
+          0.12062453
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/14",
+        "Size": [
+          0.16695255,
+          0.09991413,
+          0.12062453
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Upper_1_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.8250284,
+          12.682372,
+          20.505724,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          12,
+          20,
+          37
+        ],
+        "InitialSize": [
+          0.17657012,
+          0.10307233,
+          0.12289953
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/15",
+        "Size": [
+          0.17657012,
+          0.10307233,
+          0.12289953
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Flank_1_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.0166445,
+          12.505878,
+          20.400436,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          49,
+          46,
+          129
+        ],
+        "InitialSize": [
+          0.15830022,
+          0.09989203,
+          0.1332854
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/16",
+        "Size": [
+          0.15830022,
+          0.09989203,
+          0.1332854
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Upper_-1_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.173826,
+          12.627035,
+          19.725199,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          12,
+          20,
+          37
+        ],
+        "InitialSize": [
+          0.17025495,
+          0.098691456,
+          0.11615166
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/17",
+        "Size": [
+          0.17025495,
+          0.098691456,
+          0.11615166
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Flank_-1_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.366972,
+          12.437846,
+          19.533594,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          49,
+          46,
+          129
+        ],
+        "InitialSize": [
+          0.1509206,
+          0.09592399,
+          0.12939516
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/18",
+        "Size": [
+          0.1509206,
+          0.09592399,
+          0.12939516
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Upper_1_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.161403,
+          12.62532,
+          20.24839,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          12,
+          20,
+          37
+        ],
+        "InitialSize": [
+          0.1524862,
+          0.099239916,
+          0.14055535
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/19",
+        "Size": [
+          0.1524862,
+          0.099239916,
+          0.14055535
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Flank_1_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.354627,
+          12.43765,
+          20.101574,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          49,
+          46,
+          129
+        ],
+        "InitialSize": [
+          0.1428651,
+          0.095903665,
+          0.13866097
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/20",
+        "Size": [
+          0.1428651,
+          0.095903665,
+          0.13866097
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Upper_-1_3",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.513212,
+          12.543399,
+          19.441603,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          12,
+          20,
+          37
+        ],
+        "InitialSize": [
+          0.15967062,
+          0.094585925,
+          0.11658871
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/21",
+        "Size": [
+          0.15967062,
+          0.094585925,
+          0.11658871
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Flank_-1_3",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.706666,
+          12.349747,
+          19.247744,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          49,
+          46,
+          129
+        ],
+        "InitialSize": [
+          0.1457218,
+          0.09195452,
+          0.12270808
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/22",
+        "Size": [
+          0.1457218,
+          0.09195452,
+          0.12270808
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Upper_1_3",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.500038,
+          12.541767,
+          19.931135,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          12,
+          20,
+          37
+        ],
+        "InitialSize": [
+          0.14026468,
+          0.095204644,
+          0.1405096
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/23",
+        "Size": [
+          0.14026468,
+          0.095204644,
+          0.1405096
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Flank_1_3",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.694568,
+          12.349563,
+          19.776396,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          49,
+          46,
+          129
+        ],
+        "InitialSize": [
+          0.13843244,
+          0.091936015,
+          0.13135734
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/24",
+        "Size": [
+          0.13843244,
+          0.091936015,
+          0.13135734
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Upper_-1_4",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.852955,
+          12.44457,
+          19.16746,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          12,
+          20,
+          37
+        ],
+        "InitialSize": [
+          0.15818095,
+          0.09017868,
+          0.10166639
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/25",
+        "Size": [
+          0.15818095,
+          0.09017868,
+          0.10166639
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Flank_-1_4",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.046696,
+          12.254964,
+          19.006094,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          49,
+          46,
+          129
+        ],
+        "InitialSize": [
+          0.1499381,
+          0.08800611,
+          0.10124475
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/26",
+        "Size": [
+          0.1499381,
+          0.08800611,
+          0.10124475
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Upper_1_4",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.84056,
+          12.443258,
+          19.613625,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          12,
+          20,
+          37
+        ],
+        "InitialSize": [
+          0.13904065,
+          0.09098992,
+          0.1291602
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/27",
+        "Size": [
+          0.13904065,
+          0.09098992,
+          0.1291602
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Flank_1_4",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.036323,
+          12.254814,
+          19.486324,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          49,
+          46,
+          129
+        ],
+        "InitialSize": [
+          0.14331919,
+          0.08798869,
+          0.11206722
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/28",
+        "Size": [
+          0.14331919,
+          0.08798869,
+          0.11206722
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Upper_-1_5",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.192398,
+          12.3442335,
+          18.962221,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          12,
+          20,
+          37
+        ],
+        "InitialSize": [
+          0.16310912,
+          0.08533448,
+          0.06935239
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/29",
+        "Size": [
+          0.16310912,
+          0.08533448,
+          0.06935239
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Flank_-1_5",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.385933,
+          12.16768,
+          18.863003,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          49,
+          46,
+          129
+        ],
+        "InitialSize": [
+          0.15821314,
+          0.08407295,
+          0.058338165
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/30",
+        "Size": [
+          0.15821314,
+          0.08407295,
+          0.058338165
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Upper_1_5",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.182918,
+          12.34354,
+          19.355635,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          12,
+          20,
+          37
+        ],
+        "InitialSize": [
+          0.1465559,
+          0.08656052,
+          0.104665816
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/31",
+        "Size": [
+          0.1465559,
+          0.08656052,
+          0.104665816
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Flank_1_5",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.379797,
+          12.167596,
+          19.285816,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          49,
+          46,
+          129
+        ],
+        "InitialSize": [
+          0.15335083,
+          0.084059566,
+          0.07494098
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/32",
+        "Size": [
+          0.15335083,
+          0.084059566,
+          0.07494098
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Upper_-1_6",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.529999,
+          12.256181,
+          18.874313,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          12,
+          20,
+          37
+        ],
+        "InitialSize": [
+          0.16050494,
+          0.0801301,
+          0.04935646
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/33",
+        "Size": [
+          0.16050494,
+          0.0801301,
+          0.04935646
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Flank_-1_6",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.722422,
+          12.100946,
+          18.852726,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          49,
+          46,
+          129
+        ],
+        "InitialSize": [
+          0.15357745,
+          0.08012977,
+          0.037106514
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/34",
+        "Size": [
+          0.15357745,
+          0.08012977,
+          0.037106514
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Upper_1_6",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.526765,
+          12.256424,
+          19.204256,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          12,
+          20,
+          37
+        ],
+        "InitialSize": [
+          0.15643013,
+          0.081763715,
+          0.06163621
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/35",
+        "Size": [
+          0.15643013,
+          0.081763715,
+          0.06163621
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Flank_1_6",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.723564,
+          12.100963,
+          19.210737,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          49,
+          46,
+          129
+        ],
+        "InitialSize": [
+          0.15373874,
+          0.08013192,
+          0.021425426
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/36",
+        "Size": [
+          0.15373874,
+          0.08013192,
+          0.021425426
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Upper_-1_7",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.865596,
+          12.192331,
+          18.926172,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          12,
+          20,
+          37
+        ],
+        "InitialSize": [
+          0.14635587,
+          0.07472701,
+          0.06482196
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/37",
+        "Size": [
+          0.14635587,
+          0.07472701,
+          0.06482196
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Flank_-1_7",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -10.057253,
+          12.0646925,
+          18.981855,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          49,
+          46,
+          129
+        ],
+        "InitialSize": [
+          0.13287914,
+          0.07616937,
+          0.081530154
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/38",
+        "Size": [
+          0.13287914,
+          0.07616937,
+          0.081530154
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Upper_1_7",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.869974,
+          12.193572,
+          19.184729,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          12,
+          20,
+          37
+        ],
+        "InitialSize": [
+          0.15252018,
+          0.076248884,
+          0.04578352
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/39",
+        "Size": [
+          0.15252018,
+          0.076248884,
+          0.04578352
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Flank_1_7",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -10.06516,
+          12.064801,
+          19.268211,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          49,
+          46,
+          129
+        ],
+        "InitialSize": [
+          0.14091182,
+          0.07619271,
+          0.061727107
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/40",
+        "Size": [
+          0.14091182,
+          0.07619271,
+          0.061727107
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Upper_-1_8",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -10.202102,
+          12.160048,
+          19.113298,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          12,
+          20,
+          37
+        ],
+        "InitialSize": [
+          0.12647319,
+          0.06787342,
+          0.08232856
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/41",
+        "Size": [
+          0.12647319,
+          0.06787342,
+          0.08232856
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "ArmorScalePlate_Upper_1_8",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -10.210723,
+          12.162046,
+          19.291357,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          12,
+          20,
+          37
+        ],
+        "InitialSize": [
+          0.13784468,
+          0.069047034,
+          0.06263113
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/42",
+        "Size": [
+          0.13784468,
+          0.069047034,
+          0.06263113
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "AbyssalGillSlit_-1_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.4726014,
+          12.510854,
+          20.05919,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.07863867,
+          0.20124787,
+          0.037336722
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/43",
+        "Size": [
+          0.07863867,
+          0.20124787,
+          0.037336722
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "AbyssalGillSlit_1_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.470952,
+          12.51085,
+          20.697979,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.07888377,
+          0.20112127,
+          0.057316422
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/44",
+        "Size": [
+          0.07888377,
+          0.20112127,
+          0.057316422
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "AbyssalGillSlit_-1_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.7328224,
+          12.50122,
+          19.972454,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.08206865,
+          0.20125753,
+          0.05171808
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/45",
+        "Size": [
+          0.08206865,
+          0.20125753,
+          0.05171808
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "AbyssalGillSlit_1_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.729298,
+          12.501213,
+          20.598043,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.07839239,
+          0.20099908,
+          0.07052004
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/46",
+        "Size": [
+          0.07839239,
+          0.20099908,
+          0.07052004
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "AbyssalGillSlit_-1_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.992667,
+          12.471163,
+          19.820885,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.08119474,
+          0.2012201,
+          0.06097904
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/47",
+        "Size": [
+          0.08119474,
+          0.2012201,
+          0.06097904
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "AbyssalGillSlit_1_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.9880257,
+          12.471155,
+          20.428589,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.07574731,
+          0.20090047,
+          0.07678509
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/48",
+        "Size": [
+          0.07574731,
+          0.20090047,
+          0.07678509
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "InnerMouthVault",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.6088905,
+          12.229471,
+          19.713528,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          5,
+          5,
+          11
+        ],
+        "InitialSize": [
+          1.9373331,
+          0.45612973,
+          0.4646639
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/49",
+        "Size": [
+          1.9373331,
+          0.45612973,
+          0.4646639
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "UpperFang_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.7201214,
+          12.011376,
+          19.496058,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.23595285,
+          0.5322185,
+          0.066459596
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/50",
+        "Size": [
+          0.23595285,
+          0.5322185,
+          0.066459596
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "UpperFang_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.424734,
+          11.902471,
+          19.514471,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.3314395,
+          0.751458,
+          0.0817267
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/51",
+        "Size": [
+          0.3314395,
+          0.751458,
+          0.0817267
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "UpperFang_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.0996714,
+          12.010672,
+          19.549175,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.23595285,
+          0.53247046,
+          0.058815718
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/52",
+        "Size": [
+          0.23595285,
+          0.53247046,
+          0.058815718
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "UpperFang_3",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -4.8430395,
+          12.111431,
+          19.596853,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.14748931,
+          0.32906595,
+          0.039862454
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/53",
+        "Size": [
+          0.14748931,
+          0.32906595,
+          0.039862454
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "UpperFang_4",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -4.737904,
+          12.010372,
+          19.652994,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.23595285,
+          0.53270257,
+          0.05886191
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/54",
+        "Size": [
+          0.23595285,
+          0.53270257,
+          0.05886191
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "UpperFang_5",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -4.655347,
+          12.111367,
+          19.713528,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.14748931,
+          0.32919502,
+          0.03987807
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/55",
+        "Size": [
+          0.14748931,
+          0.32919502,
+          0.03987807
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "UpperFang_6",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -4.737904,
+          12.010372,
+          19.774061,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.23595285,
+          0.53270257,
+          0.05886188
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/56",
+        "Size": [
+          0.23595285,
+          0.53270257,
+          0.05886188
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "UpperFang_7",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -4.8430395,
+          12.111431,
+          19.830202,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.14748931,
+          0.32906595,
+          0.039862454
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/57",
+        "Size": [
+          0.14748931,
+          0.32906595,
+          0.039862454
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "UpperFang_8",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.0996714,
+          12.010672,
+          19.877878,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.23595285,
+          0.53247046,
+          0.058815747
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/58",
+        "Size": [
+          0.23595285,
+          0.53247046,
+          0.058815747
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "UpperFang_9",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.424734,
+          11.902471,
+          19.912584,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.3314395,
+          0.751458,
+          0.08172667
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/59",
+        "Size": [
+          0.3314395,
+          0.751458,
+          0.08172667
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "UpperFang_10",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.7201214,
+          12.011376,
+          19.930998,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.23595285,
+          0.5322185,
+          0.06645961
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/60",
+        "Size": [
+          0.23595285,
+          0.5322185,
+          0.06645961
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LowerMandible",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.629965,
+          11.974342,
+          19.713528,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          255,
+          255,
+          255
+        ],
+        "InitialSize": [
+          2.404857,
+          0.68563974,
+          0.5531713
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/61",
+        "Size": [
+          2.404857,
+          0.68563974,
+          0.5531713
+        ],
+        "TextureContent": "rbxtemp://rustudio/import/gltf/8/ac2604ceb1849106",
+        "Transparency": 0
+      },
+      "Children": [
+        {
+          "Name": "SurfaceAppearance",
+          "ClassName": "SurfaceAppearance",
+          "Properties": {
+            "AlphaMode": "Overlay",
+            "Color": [
+              0.99999994,
+              0.99999994,
+              0.99999994
+            ],
+            "ColorMapContent": "rbxtemp://rustudio/import/gltf/8/ac2604ceb1849106",
+            "MetalnessMapContent": "rbxtemp://rustudio/import/gltf_m/8/e4e980b2de07ab55",
+            "RoughnessMapContent": "rbxtemp://rustudio/import/gltf_r/8/d70de7af8fd63436"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "ChinProwSpike",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -4.8945684,
+          11.614029,
+          19.713528,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.31158257,
+          0.17570233,
+          0.062717855
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/62",
+        "Size": [
+          0.31158257,
+          0.17570233,
+          0.062717855
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "MonsterTongue",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.6528187,
+          11.957859,
+          19.713528,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          46,
+          13,
+          29
+        ],
+        "InitialSize": [
+          2.029098,
+          0.49655414,
+          0.3319028
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/63",
+        "Size": [
+          2.029098,
+          0.49655414,
+          0.3319028
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LowerNeedleFang_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.061188,
+          12.3258295,
+          19.497786,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.18482256,
+          0.5145816,
+          0.07832584
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/64",
+        "Size": [
+          0.18482256,
+          0.5145816,
+          0.07832584
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LowerNeedleFang_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.753556,
+          12.165976,
+          19.504438,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.12017441,
+          0.33228153,
+          0.04760465
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/65",
+        "Size": [
+          0.12017441,
+          0.33228153,
+          0.04760465
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LowerNeedleFang_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.5285006,
+          12.255557,
+          19.530447,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.22254682,
+          0.6427834,
+          0.07455915
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/66",
+        "Size": [
+          0.22254682,
+          0.6427834,
+          0.07455915
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LowerNeedleFang_3",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.260694,
+          12.076743,
+          19.556473,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.13980174,
+          0.3990339,
+          0.0435974
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/67",
+        "Size": [
+          0.13980174,
+          0.3990339,
+          0.0435974
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LowerNeedleFang_4",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.106634,
+          12.200078,
+          19.590538,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.25236702,
+          0.7444032,
+          0.06449425
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/68",
+        "Size": [
+          0.25236702,
+          0.7444032,
+          0.06449425
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LowerNeedleFang_5",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -4.994997,
+          12.32845,
+          19.625282,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.3604164,
+          1.0779616,
+          0.08350766
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/69",
+        "Size": [
+          0.3604164,
+          1.0779616,
+          0.08350766
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LowerNeedleFang_6",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -4.852287,
+          12.16679,
+          19.660309,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.2703247,
+          0.80551744,
+          0.06455159
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/70",
+        "Size": [
+          0.2703247,
+          0.80551744,
+          0.06455159
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LowerNeedleFang_7",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -4.7530527,
+          11.985026,
+          19.69572,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.1599822,
+          0.46769583,
+          0.043675005
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/71",
+        "Size": [
+          0.1599822,
+          0.46769583,
+          0.043675005
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LowerNeedleFang_8",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -4.7996454,
+          12.159876,
+          19.731335,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.2740395,
+          0.8182304,
+          0.064563096
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/72",
+        "Size": [
+          0.2740395,
+          0.8182304,
+          0.064563096
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LowerNeedleFang_9",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -4.80649,
+          11.994689,
+          19.766747,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.15785956,
+          0.46043828,
+          0.043667257
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/73",
+        "Size": [
+          0.15785956,
+          0.46043828,
+          0.043667257
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LowerNeedleFang_10",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -4.994997,
+          12.32845,
+          19.801773,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.3604164,
+          1.0779616,
+          0.08350769
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/74",
+        "Size": [
+          0.3604164,
+          1.0779616,
+          0.08350769
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LowerNeedleFang_11",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.064685,
+          12.041297,
+          19.836517,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.14759779,
+          0.42557833,
+          0.043628454
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/75",
+        "Size": [
+          0.14759779,
+          0.42557833,
+          0.043628454
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LowerNeedleFang_12",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.29972,
+          12.225446,
+          19.867872,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.23872423,
+          0.69789565,
+          0.069867045
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/76",
+        "Size": [
+          0.23872423,
+          0.69789565,
+          0.069867045
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LowerNeedleFang_13",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.4929404,
+          12.118776,
+          19.900478,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.1305573,
+          0.36757258,
+          0.045987107
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/77",
+        "Size": [
+          0.1305573,
+          0.36757258,
+          0.045987107
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LowerNeedleFang_14",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.785223,
+          12.289397,
+          19.918127,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.20437646,
+          0.5809691,
+          0.07739617
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/78",
+        "Size": [
+          0.20437646,
+          0.5809691,
+          0.07739617
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LowerNeedleFang_15",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.0337105,
+          12.216745,
+          19.933973,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.109000206,
+          0.29437733,
+          0.048131667
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/79",
+        "Size": [
+          0.109000206,
+          0.29437733,
+          0.048131667
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "InnerFang_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.8384542,
+          12.154821,
+          19.608482,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.19679832,
+          0.29726022,
+          0.03959459
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/80",
+        "Size": [
+          0.19679832,
+          0.29726022,
+          0.03959459
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "InnerFang_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.5265965,
+          12.078505,
+          19.654097,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.19679832,
+          0.29726025,
+          0.03959459
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/81",
+        "Size": [
+          0.19679832,
+          0.29726025,
+          0.03959459
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "InnerFang_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.4139123,
+          12.050929,
+          19.713528,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.19679832,
+          0.29726025,
+          0.03959459
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/82",
+        "Size": [
+          0.19679832,
+          0.29726025,
+          0.03959459
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "InnerFang_3",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.5265965,
+          12.078505,
+          19.772959,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.19679832,
+          0.29726025,
+          0.03959459
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/83",
+        "Size": [
+          0.19679832,
+          0.29726025,
+          0.03959459
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "InnerFang_4",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.8384542,
+          12.154821,
+          19.818573,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.19679832,
+          0.29726022,
+          0.03959459
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/84",
+        "Size": [
+          0.19679832,
+          0.29726022,
+          0.03959459
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "MythicJawTusk_-1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.386628,
+          12.141165,
+          19.549082,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.23802257,
+          0.5258519,
+          0.19458798
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/85",
+        "Size": [
+          0.23802257,
+          0.5258519,
+          0.19458798
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "MythicJawTusk_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.386628,
+          12.141165,
+          19.877974,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          240,
+          248,
+          255
+        ],
+        "InitialSize": [
+          0.23802257,
+          0.5258519,
+          0.19458798
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/86",
+        "Size": [
+          0.23802257,
+          0.5258519,
+          0.19458798
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.979985,
+          12.375904,
+          19.436134,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          6,
+          11,
+          23
+        ],
+        "InitialSize": [
+          0.3451543,
+          0.34439188,
+          0.13542044
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/87",
+        "Size": [
+          0.3451543,
+          0.34439188,
+          0.13542044
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.979985,
+          12.375904,
+          19.436134,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          6,
+          9,
+          17
+        ],
+        "InitialSize": [
+          0.25060272,
+          0.2531896,
+          0.25024724
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/88",
+        "Size": [
+          0.25060272,
+          0.2531896,
+          0.25024724
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.946003,
+          12.39737,
+          19.40089,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          244,
+          63,
+          94
+        ],
+        "InitialSize": [
+          0.19547033,
+          0.19686285,
+          0.19650602
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/89",
+        "Size": [
+          0.19547033,
+          0.19686285,
+          0.19650602
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.919347,
+          12.404297,
+          19.362005,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          2,
+          3,
+          7
+        ],
+        "InitialSize": [
+          0.05788946,
+          0.13442637,
+          0.07723272
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/90",
+        "Size": [
+          0.05788946,
+          0.13442637,
+          0.07723272
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "BrowHorn_-1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.1045647,
+          12.545646,
+          19.449991,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.24331975,
+          0.13703628,
+          0.07843378
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/91",
+        "Size": [
+          0.24331975,
+          0.13703628,
+          0.07843378
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.9799643,
+          12.375923,
+          19.990915,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          6,
+          11,
+          23
+        ],
+        "InitialSize": [
+          0.34519005,
+          0.34442598,
+          0.13519982
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/92",
+        "Size": [
+          0.34519005,
+          0.34442598,
+          0.13519982
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.9799643,
+          12.375923,
+          19.990915,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          6,
+          9,
+          17
+        ],
+        "InitialSize": [
+          0.25062847,
+          0.25318152,
+          0.2502642
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/93",
+        "Size": [
+          0.25062847,
+          0.25318152,
+          0.2502642
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.946006,
+          12.397369,
+          20.026196,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          244,
+          63,
+          94
+        ],
+        "InitialSize": [
+          0.19549036,
+          0.19685188,
+          0.19648638
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/94",
+        "Size": [
+          0.19549036,
+          0.19685188,
+          0.19648638
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.919375,
+          12.404273,
+          20.065102,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          2,
+          3,
+          7
+        ],
+        "InitialSize": [
+          0.057895184,
+          0.13443968,
+          0.07721141
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/95",
+        "Size": [
+          0.057895184,
+          0.13443968,
+          0.07721141
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "BrowHorn_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.1045475,
+          12.54566,
+          19.977076,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.24335003,
+          0.1370099,
+          0.07835556
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/96",
+        "Size": [
+          0.24335003,
+          0.1370099,
+          0.07835556
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "DorsalFin_Membrane",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.77592,
+          12.788861,
+          19.714119,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          108,
+          118,
+          210
+        ],
+        "InitialSize": [
+          3.51516,
+          1.2865701,
+          1.389045
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/97",
+        "Size": [
+          3.51516,
+          1.2865701,
+          1.389045
+        ],
+        "TextureContent": "",
+        "Transparency": 0.120000005
+      }
+    },
+    {
+      "Name": "DorsalFin_Spine_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.0928674,
+          13.120397,
+          20.352564,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.18472409,
+          0.52773225,
+          0.043240488
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/98",
+        "Size": [
+          0.18472409,
+          0.52773225,
+          0.043240488
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "DorsalFin_GlowTip_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.1785536,
+          13.363381,
+          20.352564,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.043554068,
+          0.043554068,
+          0.043554068
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/99",
+        "Size": [
+          0.043554068,
+          0.043554068,
+          0.043554068
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "DorsalFin_Spine_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.704043,
+          13.195001,
+          20.341133,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.24018449,
+          0.63949734,
+          0.043240488
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/100",
+        "Size": [
+          0.24018449,
+          0.63949734,
+          0.043240488
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "DorsalFin_GlowTip_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.8152347,
+          13.489418,
+          20.341133,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.043554068,
+          0.043554068,
+          0.043554068
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/101",
+        "Size": [
+          0.043554068,
+          0.043554068,
+          0.043554068
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "DorsalFin_Spine_4",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.2874155,
+          13.067424,
+          19.971308,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.23999178,
+          0.584391,
+          0.043240465
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/102",
+        "Size": [
+          0.23999178,
+          0.584391,
+          0.043240465
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "DorsalFin_GlowTip_4",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.39851,
+          13.336513,
+          19.971308,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.043554068,
+          0.043554068,
+          0.043554053
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/103",
+        "Size": [
+          0.043554068,
+          0.043554068,
+          0.043554053
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "DorsalFin_Spine_6",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.884536,
+          12.937715,
+          19.454273,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.26793242,
+          0.69531494,
+          0.043240428
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/104",
+        "Size": [
+          0.26793242,
+          0.69531494,
+          0.043240428
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "DorsalFin_GlowTip_6",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.008489,
+          13.257815,
+          19.454273,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.043554068,
+          0.043554068,
+          0.043554068
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/105",
+        "Size": [
+          0.043554068,
+          0.043554068,
+          0.043554068
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "DorsalFin_Spine_8",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.454091,
+          12.645143,
+          19.085289,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.23974383,
+          0.5293726,
+          0.043240428
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/106",
+        "Size": [
+          0.23974383,
+          0.5293726,
+          0.043240428
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "DorsalFin_GlowTip_8",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.5650625,
+          12.8889475,
+          19.085289,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.043554068,
+          0.043554068,
+          0.043554068
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/107",
+        "Size": [
+          0.043554068,
+          0.043554068,
+          0.043554068
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "DorsalFin_Spine_10",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.986372,
+          12.5493765,
+          19.056278,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.26774716,
+          0.6401735,
+          0.043240428
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/108",
+        "Size": [
+          0.26774716,
+          0.6401735,
+          0.043240428
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "DorsalFin_GlowTip_10",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -10.110232,
+          12.844131,
+          19.056278,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.043554068,
+          0.043554068,
+          0.043554068
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/109",
+        "Size": [
+          0.043554068,
+          0.043554068,
+          0.043554068
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "DorsalFin_Spine_12",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -10.463846,
+          12.276525,
+          19.32698,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.18284392,
+          0.281496,
+          0.043240428
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/110",
+        "Size": [
+          0.18284392,
+          0.281496,
+          0.043240428
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "DorsalFin_GlowTip_12",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -10.548593,
+          12.4064045,
+          19.32698,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.04355383,
+          0.043554053,
+          0.043554068
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/111",
+        "Size": [
+          0.04355383,
+          0.043554053,
+          0.043554068
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "AnalFin_Membrane",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.099962,
+          11.779989,
+          19.360096,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          108,
+          118,
+          210
+        ],
+        "InitialSize": [
+          1.1820564,
+          0.60214865,
+          0.66855156
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/112",
+        "Size": [
+          1.1820564,
+          0.60214865,
+          0.66855156
+        ],
+        "TextureContent": "",
+        "Transparency": 0.120000005
+      }
+    },
+    {
+      "Name": "AnalFin_Spine_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.568895,
+          11.852567,
+          19.683285,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.15580836,
+          0.46769542,
+          0.043240488
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/113",
+        "Size": [
+          0.15580836,
+          0.46769542,
+          0.043240488
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "AnalFin_GlowTip_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.641285,
+          11.637213,
+          19.683285,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.043554068,
+          0.043554068,
+          0.043554068
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/114",
+        "Size": [
+          0.043554068,
+          0.043554068,
+          0.043554068
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "AnalFin_Spine_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.128958,
+          11.698276,
+          19.255713,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.23805678,
+          0.5793679,
+          0.043240428
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/115",
+        "Size": [
+          0.23805678,
+          0.5793679,
+          0.043240428
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "AnalFin_GlowTip_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.239162,
+          11.431497,
+          19.255713,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.043554068,
+          0.043554068,
+          0.043554068
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/116",
+        "Size": [
+          0.043554068,
+          0.043554068,
+          0.043554068
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "AnalFin_Spine_4",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.620115,
+          11.737995,
+          19.036907,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.18238437,
+          0.36001605,
+          0.043240428
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/117",
+        "Size": [
+          0.18238437,
+          0.36001605,
+          0.043240428
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "AnalFin_GlowTip_4",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.70469,
+          11.572069,
+          19.036907,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.043554068,
+          0.043554068,
+          0.043554068
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/118",
+        "Size": [
+          0.043554068,
+          0.043554068,
+          0.043554068
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LeviathanHorn_-1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.843096,
+          12.765287,
+          19.879576,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.5278945,
+          0.27353376,
+          0.18150625
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/119",
+        "Size": [
+          0.5278945,
+          0.27353376,
+          0.18150625
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LeviathanHorn_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.8788133,
+          12.766959,
+          20.419924,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.5278945,
+          0.27353376,
+          0.18150628
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/120",
+        "Size": [
+          0.5278945,
+          0.27353376,
+          0.18150628
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LeftPectoralFin_Membrane",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.8594313,
+          12.56988,
+          19.88362,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          108,
+          118,
+          210
+        ],
+        "InitialSize": [
+          0.6686861,
+          0.71143824,
+          0.43474272
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/121",
+        "Size": [
+          0.6686861,
+          0.71143824,
+          0.43474272
+        ],
+        "TextureContent": "",
+        "Transparency": 0.120000005
+      }
+    },
+    {
+      "Name": "LeftPectoralFin_Spine_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.630019,
+          12.711667,
+          20.079924,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.23215097,
+          0.54111814,
+          0.05903162
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/122",
+        "Size": [
+          0.23215097,
+          0.54111814,
+          0.05903162
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LeftPectoralFin_GlowTip_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.738018,
+          12.961046,
+          20.063452,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.06112042,
+          0.060927987,
+          0.059647247
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/123",
+        "Size": [
+          0.06112042,
+          0.060927987,
+          0.059647247
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LeftPectoralFin_Spine_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.824188,
+          12.67303,
+          19.950407,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.6010426,
+          0.49107036,
+          0.3121207
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/124",
+        "Size": [
+          0.6010426,
+          0.49107036,
+          0.3121207
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LeftPectoralFin_GlowTip_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.101488,
+          12.899931,
+          19.80577,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.061120413,
+          0.060927987,
+          0.059647262
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/125",
+        "Size": [
+          0.061120413,
+          0.060927987,
+          0.059647262
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LeftPectoralFin_Spine_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.9012513,
+          12.519431,
+          19.865772,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.7498079,
+          0.19370745,
+          0.48138958
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/126",
+        "Size": [
+          0.7498079,
+          0.19370745,
+          0.48138958
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "LeftPectoralFin_GlowTip_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.246876,
+          12.609742,
+          19.643272,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.061120406,
+          0.060927965,
+          0.059647262
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/127",
+        "Size": [
+          0.061120406,
+          0.060927965,
+          0.059647262
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "RightPectoralFin_Membrane",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.8412695,
+          12.569716,
+          20.841818,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          108,
+          118,
+          210
+        ],
+        "InitialSize": [
+          0.6686861,
+          0.71143824,
+          0.4347427
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/128",
+        "Size": [
+          0.6686861,
+          0.71143824,
+          0.4347427
+        ],
+        "TextureContent": "",
+        "Transparency": 0.120000005
+      }
+    },
+    {
+      "Name": "RightPectoralFin_Spine_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.611858,
+          12.711503,
+          20.645514,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.23215097,
+          0.54111814,
+          0.059031606
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/129",
+        "Size": [
+          0.23215097,
+          0.54111814,
+          0.059031606
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "RightPectoralFin_GlowTip_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.7198563,
+          12.960882,
+          20.661985,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.06112039,
+          0.060927987,
+          0.059647202
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/130",
+        "Size": [
+          0.06112039,
+          0.060927987,
+          0.059647202
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "RightPectoralFin_Spine_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.8060265,
+          12.672866,
+          20.77503,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.6010426,
+          0.49107036,
+          0.31212074
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/131",
+        "Size": [
+          0.6010426,
+          0.49107036,
+          0.31212074
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "RightPectoralFin_GlowTip_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.083326,
+          12.899768,
+          20.919668,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.061120413,
+          0.060927987,
+          0.059647202
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/132",
+        "Size": [
+          0.061120413,
+          0.060927987,
+          0.059647202
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "RightPectoralFin_Spine_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.8830895,
+          12.519267,
+          20.859665,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.7498079,
+          0.19370745,
+          0.48138958
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/133",
+        "Size": [
+          0.7498079,
+          0.19370745,
+          0.48138958
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "RightPectoralFin_GlowTip_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.228714,
+          12.609579,
+          21.082165,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.061120406,
+          0.060927965,
+          0.05964732
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/134",
+        "Size": [
+          0.061120406,
+          0.060927965,
+          0.05964732
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "CaudalTailFin_Membrane",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -11.336552,
+          12.085203,
+          19.40291,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          108,
+          118,
+          210
+        ],
+        "InitialSize": [
+          1.3968096,
+          1.0855935,
+          0.054513097
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/135",
+        "Size": [
+          1.3968096,
+          1.0855935,
+          0.054513097
+        ],
+        "TextureContent": "",
+        "Transparency": 0.120000005
+      }
+    },
+    {
+      "Name": "CaudalTailFin_Spine_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -11.263425,
+          12.372873,
+          19.40291,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          1.2472372,
+          0.67326194,
+          0.066479325
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/136",
+        "Size": [
+          1.2472372,
+          0.67326194,
+          0.066479325
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "CaudalTailFin_GlowTip_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -11.837688,
+          12.683593,
+          19.40291,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.06382036,
+          0.06382014,
+          0.06382012
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/137",
+        "Size": [
+          0.06382036,
+          0.06382014,
+          0.06382012
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "CaudalTailFin_Spine_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -11.446367,
+          12.109073,
+          19.40291,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          1.5908191,
+          0.15208557,
+          0.066479325
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/138",
+        "Size": [
+          1.5908191,
+          0.15208557,
+          0.066479325
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "CaudalTailFin_GlowTip_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -12.178233,
+          12.18018,
+          19.40291,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.06382036,
+          0.06382017,
+          0.06382012
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/139",
+        "Size": [
+          0.06382036,
+          0.06382017,
+          0.06382012
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.5739794,
+          12.595726,
+          20.379864,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          6,
+          11,
+          23
+        ],
+        "InitialSize": [
+          0.18678927,
+          0.21791744,
+          0.17120624
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/140",
+        "Size": [
+          0.18678927,
+          0.21791744,
+          0.17120624
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.5739794,
+          12.595726,
+          20.379864,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          6,
+          9,
+          17
+        ],
+        "InitialSize": [
+          0.17135215,
+          0.17207015,
+          0.16736084
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/141",
+        "Size": [
+          0.17135215,
+          0.17207015,
+          0.16736084
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.546053,
+          12.614438,
+          20.384087,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          244,
+          63,
+          94
+        ],
+        "InitialSize": [
+          0.13365483,
+          0.13421473,
+          0.13054144
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/142",
+        "Size": [
+          0.13365483,
+          0.13421473,
+          0.13054144
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.517265,
+          12.621807,
+          20.397005,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          2,
+          3,
+          7
+        ],
+        "InitialSize": [
+          0.04466963,
+          0.08783465,
+          0.052260935
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/143",
+        "Size": [
+          0.04466963,
+          0.08783465,
+          0.052260935
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.817336,
+          12.655662,
+          19.992657,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          6,
+          11,
+          23
+        ],
+        "InitialSize": [
+          0.22872591,
+          0.23329985,
+          0.15594192
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/144",
+        "Size": [
+          0.22872591,
+          0.23329985,
+          0.15594192
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.817336,
+          12.655662,
+          19.992657,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          6,
+          9,
+          17
+        ],
+        "InitialSize": [
+          0.18275762,
+          0.18750162,
+          0.18629166
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/145",
+        "Size": [
+          0.18275762,
+          0.18750162,
+          0.18629166
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.8102994,
+          12.680727,
+          19.966549,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          244,
+          63,
+          94
+        ],
+        "InitialSize": [
+          0.14255095,
+          0.14625126,
+          0.1453075
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/146",
+        "Size": [
+          0.14255095,
+          0.14625126,
+          0.1453075
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.8093123,
+          12.69318,
+          19.933575,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          2,
+          3,
+          7
+        ],
+        "InitialSize": [
+          0.04402566,
+          0.09403473,
+          0.059440687
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/147",
+        "Size": [
+          0.04402566,
+          0.09403473,
+          0.059440687
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.7206154,
+          12.431896,
+          19.454735,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          6,
+          11,
+          23
+        ],
+        "InitialSize": [
+          0.18221617,
+          0.17012517,
+          0.09067175
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/148",
+        "Size": [
+          0.18221617,
+          0.17012517,
+          0.09067175
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.7206154,
+          12.431896,
+          19.454735,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          6,
+          9,
+          17
+        ],
+        "InitialSize": [
+          0.13661623,
+          0.13619336,
+          0.13355243
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/149",
+        "Size": [
+          0.13661623,
+          0.13619336,
+          0.13355243
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.705673,
+          12.44915,
+          19.44049,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          244,
+          63,
+          94
+        ],
+        "InitialSize": [
+          0.10656071,
+          0.10623081,
+          0.10417089
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/150",
+        "Size": [
+          0.10656071,
+          0.10623081,
+          0.10417089
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -5.693135,
+          12.457481,
+          19.419622,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          2,
+          3,
+          7
+        ],
+        "InitialSize": [
+          0.031558514,
+          0.0685713,
+          0.046712756
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/151",
+        "Size": [
+          0.031558514,
+          0.0685713,
+          0.046712756
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.315066,
+          12.574698,
+          20.137945,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          6,
+          11,
+          23
+        ],
+        "InitialSize": [
+          0.16649485,
+          0.1976051,
+          0.17486385
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/152",
+        "Size": [
+          0.16649485,
+          0.1976051,
+          0.17486385
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.315066,
+          12.574698,
+          20.137945,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          6,
+          9,
+          17
+        ],
+        "InitialSize": [
+          0.15911078,
+          0.16217709,
+          0.16121054
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/153",
+        "Size": [
+          0.15911078,
+          0.16217709,
+          0.16121054
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.288904,
+          12.592927,
+          20.137653,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          244,
+          63,
+          94
+        ],
+        "InitialSize": [
+          0.12410641,
+          0.12649816,
+          0.12574422
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/154",
+        "Size": [
+          0.12410641,
+          0.12649816,
+          0.12574422
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.2609186,
+          12.601322,
+          20.146393,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          2,
+          3,
+          7
+        ],
+        "InitialSize": [
+          0.043646574,
+          0.07964746,
+          0.051030517
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/155",
+        "Size": [
+          0.043646574,
+          0.07964746,
+          0.051030517
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.296123,
+          12.347301,
+          19.230347,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          255,
+          255,
+          255
+        ],
+        "InitialSize": [
+          1.5767865,
+          0.41359717,
+          0.51991904
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/156",
+        "Size": [
+          1.5767865,
+          0.41359717,
+          0.51991904
+        ],
+        "TextureContent": "rbxtemp://rustudio/import/gltf/8/ac2604ceb1849106",
+        "Transparency": 0
+      },
+      "Children": [
+        {
+          "Name": "SurfaceAppearance",
+          "ClassName": "SurfaceAppearance",
+          "Properties": {
+            "AlphaMode": "Overlay",
+            "Color": [
+              0.99999994,
+              0.99999994,
+              0.99999994
+            ],
+            "ColorMapContent": "rbxtemp://rustudio/import/gltf/8/ac2604ceb1849106",
+            "MetalnessMapContent": "rbxtemp://rustudio/import/gltf_m/8/e4e980b2de07ab55",
+            "RoughnessMapContent": "rbxtemp://rustudio/import/gltf_r/8/d70de7af8fd63436"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.903588,
+          12.18855,
+          19.190886,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.039494395,
+          0.041526794,
+          0.034203053
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/157",
+        "Size": [
+          0.039494395,
+          0.041526794,
+          0.034203053
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.302013,
+          12.145653,
+          19.02756,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.034614086,
+          0.03639537,
+          0.029976606
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/158",
+        "Size": [
+          0.034614086,
+          0.03639537,
+          0.029976606
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.676546,
+          12.216575,
+          19.02015,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.0301404,
+          0.031691507,
+          0.026102424
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/159",
+        "Size": [
+          0.0301404,
+          0.031691507,
+          0.026102424
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.239271,
+          12.227003,
+          20.136099,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          255,
+          255,
+          255
+        ],
+        "InitialSize": [
+          1.5866126,
+          0.58025295,
+          0.53032917
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/160",
+        "Size": [
+          1.5866126,
+          0.58025295,
+          0.53032917
+        ],
+        "TextureContent": "rbxtemp://rustudio/import/gltf/8/ac2604ceb1849106",
+        "Transparency": 0
+      },
+      "Children": [
+        {
+          "Name": "SurfaceAppearance",
+          "ClassName": "SurfaceAppearance",
+          "Properties": {
+            "AlphaMode": "Overlay",
+            "Color": [
+              0.99999994,
+              0.99999994,
+              0.99999994
+            ],
+            "ColorMapContent": "rbxtemp://rustudio/import/gltf/8/ac2604ceb1849106",
+            "MetalnessMapContent": "rbxtemp://rustudio/import/gltf_m/8/e4e980b2de07ab55",
+            "RoughnessMapContent": "rbxtemp://rustudio/import/gltf_r/8/d70de7af8fd63436"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.8525305,
+          11.955613,
+          20.175491,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.039494395,
+          0.041526794,
+          0.034203112
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/161",
+        "Size": [
+          0.039494395,
+          0.041526794,
+          0.034203112
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.247898,
+          12.269142,
+          20.342978,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.034614086,
+          0.03639534,
+          0.029976606
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/162",
+        "Size": [
+          0.034614086,
+          0.03639534,
+          0.029976606
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.619516,
+          12.436094,
+          20.3439,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.0301404,
+          0.031691514,
+          0.026102364
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/163",
+        "Size": [
+          0.0301404,
+          0.031691514,
+          0.026102364
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -10.215172,
+          12.034628,
+          18.706911,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          255,
+          255,
+          255
+        ],
+        "InitialSize": [
+          1.7668111,
+          0.59239805,
+          0.53049636
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/164",
+        "Size": [
+          1.7668111,
+          0.59239805,
+          0.53049636
+        ],
+        "TextureContent": "rbxtemp://rustudio/import/gltf/8/ac2604ceb1849106",
+        "Transparency": 0
+      },
+      "Children": [
+        {
+          "Name": "SurfaceAppearance",
+          "ClassName": "SurfaceAppearance",
+          "Properties": {
+            "AlphaMode": "Overlay",
+            "Color": [
+              0.99999994,
+              0.99999994,
+              0.99999994
+            ],
+            "ColorMapContent": "rbxtemp://rustudio/import/gltf/8/ac2604ceb1849106",
+            "MetalnessMapContent": "rbxtemp://rustudio/import/gltf_m/8/e4e980b2de07ab55",
+            "RoughnessMapContent": "rbxtemp://rustudio/import/gltf_r/8/d70de7af8fd63436"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.779566,
+          11.755675,
+          18.66799,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.039494276,
+          0.041526794,
+          0.034203053
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/165",
+        "Size": [
+          0.039494276,
+          0.041526794,
+          0.034203053
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -10.218446,
+          11.993888,
+          18.49734,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.034614086,
+          0.03639537,
+          0.029976606
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/166",
+        "Size": [
+          0.034614086,
+          0.03639537,
+          0.029976606
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -10.635976,
+          12.253928,
+          18.50188,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.0301404,
+          0.03169152,
+          0.026102304
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/167",
+        "Size": [
+          0.0301404,
+          0.03169152,
+          0.026102304
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -10.1926155,
+          11.930123,
+          19.46367,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          255,
+          255,
+          255
+        ],
+        "InitialSize": [
+          1.7616934,
+          0.33650842,
+          0.523613
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/168",
+        "Size": [
+          1.7616934,
+          0.33650842,
+          0.523613
+        ],
+        "TextureContent": "rbxtemp://rustudio/import/gltf/8/ac2604ceb1849106",
+        "Transparency": 0
+      },
+      "Children": [
+        {
+          "Name": "SurfaceAppearance",
+          "ClassName": "SurfaceAppearance",
+          "Properties": {
+            "AlphaMode": "Overlay",
+            "Color": [
+              0.99999994,
+              0.99999994,
+              0.99999994
+            ],
+            "ColorMapContent": "rbxtemp://rustudio/import/gltf/8/ac2604ceb1849106",
+            "MetalnessMapContent": "rbxtemp://rustudio/import/gltf_m/8/e4e980b2de07ab55",
+            "RoughnessMapContent": "rbxtemp://rustudio/import/gltf_r/8/d70de7af8fd63436"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -9.751523,
+          11.935256,
+          19.502611,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.039494276,
+          0.041526794,
+          0.034203112
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/169",
+        "Size": [
+          0.039494276,
+          0.041526794,
+          0.034203112
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -10.196183,
+          11.966626,
+          19.66783,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.034614086,
+          0.03639537,
+          0.029976606
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/170",
+        "Size": [
+          0.034614086,
+          0.03639537,
+          0.029976606
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -10.615082,
+          11.943883,
+          19.671906,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.0301404,
+          0.03169155,
+          0.026102364
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/171",
+        "Size": [
+          0.0301404,
+          0.03169155,
+          0.026102364
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.120083,
+          12.47151,
+          20.024855,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.037718922,
+          1.5810493,
+          1.5829129
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/172",
+        "Size": [
+          0.037718922,
+          1.5810493,
+          1.5829129
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.120083,
+          12.813505,
+          19.334581,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.12274325,
+          0.1099844,
+          0.1099844
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/173",
+        "Size": [
+          0.12274325,
+          0.1099844,
+          0.1099844
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.120083,
+          13.240302,
+          19.975895,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.12274325,
+          0.122495055,
+          0.122495085
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/174",
+        "Size": [
+          0.12274325,
+          0.122495055,
+          0.122495085
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.120083,
+          12.898307,
+          20.666168,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.12274325,
+          0.10218334,
+          0.10218334
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/175",
+        "Size": [
+          0.12274325,
+          0.10218334,
+          0.10218334
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.120083,
+          12.129515,
+          20.715128,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.12274325,
+          0.1099844,
+          0.1099844
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/176",
+        "Size": [
+          0.12274325,
+          0.1099844,
+          0.1099844
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.120083,
+          11.702719,
+          20.073814,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.12274325,
+          0.122495055,
+          0.122495085
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/177",
+        "Size": [
+          0.12274325,
+          0.122495055,
+          0.122495085
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.120083,
+          12.044713,
+          19.383541,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.12274325,
+          0.10218334,
+          0.10218334
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/178",
+        "Size": [
+          0.12274325,
+          0.10218334,
+          0.10218334
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.120083,
+          12.47151,
+          20.024855,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.81237704,
+          2.1103964,
+          2.0084844
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/179",
+        "Size": [
+          0.81237704,
+          2.1103964,
+          2.0084844
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.749486,
+          11.810909,
+          19.30129,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.11412376,
+          0.09329367,
+          0.08478427
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/180",
+        "Size": [
+          0.11412376,
+          0.09329367,
+          0.08478427
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.782677,
+          12.567382,
+          19.037815,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.11412379,
+          0.12070334,
+          0.11565727
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/181",
+        "Size": [
+          0.11412379,
+          0.12070334,
+          0.11565727
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.013516,
+          13.2676935,
+          19.352533,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.11412379,
+          0.09329367,
+          0.08478427
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/182",
+        "Size": [
+          0.11412379,
+          0.09329367,
+          0.08478427
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.306781,
+          13.501613,
+          20.061089,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.11412379,
+          0.1207034,
+          0.11565733
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/183",
+        "Size": [
+          0.11412379,
+          0.1207034,
+          0.11565733
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.49068,
+          13.132111,
+          20.748417,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.11412378,
+          0.09329367,
+          0.08478427
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/184",
+        "Size": [
+          0.11412378,
+          0.09329367,
+          0.08478427
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.457489,
+          12.375639,
+          21.011894,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.11412378,
+          0.12070334,
+          0.11565733
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/185",
+        "Size": [
+          0.11412378,
+          0.12070334,
+          0.11565733
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.22665,
+          11.675326,
+          20.697174,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.11412379,
+          0.09329367,
+          0.08478427
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/186",
+        "Size": [
+          0.11412379,
+          0.09329367,
+          0.08478427
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "Mesh",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.9333854,
+          11.441407,
+          19.98862,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          115,
+          121,
+          131
+        ],
+        "InitialSize": [
+          0.11412378,
+          0.1207034,
+          0.11565733
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/187",
+        "Size": [
+          0.11412378,
+          0.1207034,
+          0.11565733
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "RootedDorsalCrystal_0",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.499872,
+          12.767638,
+          20.094242,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.1306777,
+          0.357993,
+          0.119773656
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/188",
+        "Size": [
+          0.1306777,
+          0.357993,
+          0.119773656
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "RootedDorsalCrystal_1",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -6.966493,
+          12.869064,
+          20.29146,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.1484065,
+          0.3510145,
+          0.11977364
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/189",
+        "Size": [
+          0.1484065,
+          0.3510145,
+          0.11977364
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "RootedDorsalCrystal_2",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.4331136,
+          12.90272,
+          20.42872,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.16576445,
+          0.3431586,
+          0.11977363
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/190",
+        "Size": [
+          0.16576445,
+          0.3431586,
+          0.11977363
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "RootedDorsalCrystal_3",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -7.8997345,
+          12.858586,
+          20.14467,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.18270808,
+          0.3344449,
+          0.119773656
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/191",
+        "Size": [
+          0.18270808,
+          0.3344449,
+          0.119773656
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "RootedDorsalCrystal_4",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.366355,
+          12.745154,
+          19.855293,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.19919506,
+          0.32489538,
+          0.119773656
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/192",
+        "Size": [
+          0.19919506,
+          0.32489538,
+          0.119773656
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    },
+    {
+      "Name": "RootedDorsalCrystal_5",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "Anchored": true,
+        "CFrame": [
+          -8.832976,
+          12.587376,
+          19.35802,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          56,
+          189,
+          248
+        ],
+        "InitialSize": [
+          0.21518409,
+          0.3145337,
+          0.11977363
+        ],
+        "MeshContent": "rbxtemp://rustudio/import/gltf/8/193",
+        "Size": [
+          0.21518409,
+          0.3145337,
+          0.11977363
+        ],
+        "TextureContent": "",
+        "Transparency": 0
+      }
+    }
+  ]
+}

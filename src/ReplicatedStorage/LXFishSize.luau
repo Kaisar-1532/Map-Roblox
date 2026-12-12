@@ -3,6 +3,10 @@ local Size = {}
 local lengths = {
  Sardine = {15, 30}, Perch = {18, 45}, Clownfish = {8, 15},
  Lionfish = {20, 38}, Swordfish = {150, 300}, GoldenArowana = {45, 90},
+ DeepSeaAnglerfish = {240, 390}, ReefClownfin = {180, 300},
+ EmeraldBass = {190, 320}, RoyalLanternKoi = {200, 340},
+ ArmoredPuffer = {170, 280}, CrystalPrismTrout = {210, 350},
+ MagmaSawshark = {300, 520}, VoidLeviathan = {450, 760},
 }
 function Size.centimeters(name, weight, minWeight, maxWeight)
  local range = lengths[name]

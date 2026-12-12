@@ -1,0 +1,15 @@
+{
+  "tier": "Monsters",
+  "rarity_order_note": "Monsters is intended to be rarer than Secret",
+  "model_folder": "ReplicatedStorage/FishAssets",
+  "models": [
+    "Fish_ArmoredPuffer.glb",
+    "Fish_CrystalPrismTrout.glb",
+    "Fish_DeepSeaAnglerfish.glb",
+    "Fish_EmeraldBass.glb",
+    "Fish_MagmaSawshark.glb",
+    "Fish_ReefClownfin.glb",
+    "Fish_RoyalLanternKoi.glb",
+    "Fish_VoidLeviathan.glb"
+  ]
+}

@@ -2,7 +2,6 @@
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local SSS = game:GetService("ServerScriptService")
-local InsertService = game:GetService("InsertService")
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 
@@ -11,6 +10,25 @@ local Fishing = require(LX:WaitForChild("API"))
 local Settings = require(LX:WaitForChild("Settings"))
 local Catalog = require(LX:WaitForChild("Internal"):WaitForChild("Catalog"))
 local FishSize = require(RS:WaitForChild("LXFishSize"))
+
+-- Model ikan Monsters: LX Fishing hanya mencari di LX_Fishing/Fish, jadi Catalog.spawn dilengkapi
+-- dengan MonsterModels (model GLB di FishAssets, atau model sederhana kalau belum diimpor).
+local monsterModule = RS:WaitForChild("MonsterModels", 10)
+if monsterModule then
+	local okMM, MonsterModels = pcall(require, monsterModule)
+	if okMM then
+		local aslinya = Catalog.spawn
+		Catalog.spawn = function(name, mutation)
+			local model = aslinya(name, mutation)
+			if model then return model end
+			return MonsterModels.spawn(name)
+		end
+	else
+		warn("[Toko] MonsterModels gagal dimuat: " .. tostring(MonsterModels))
+	end
+else
+	warn("[Toko] ReplicatedStorage/MonsterModels tidak ditemukan; ikan Monsters tampil tanpa model.")
+end
 local Database = require(SSS:WaitForChild("DatabaseModule"))
 
 -- ===== Harga (bisa diubah) =====
@@ -18,25 +36,77 @@ local HARGA_ROD = {
 	Driftwood = 0, Ember = 500, Frost = 1200, Bloom = 2500, Venom = 4500,
 	Gale = 7000, Storm = 11000, Midas = 18000, Comet = 27000, Abyss = 40000,
 }
-local HARGA_IKAN = {
-	Common = 8,
-	Uncommon = 20,
-	Rare = 50,
-	Epic = 120,
-	Legendary = 350,
-	Mythic = 900,
-	Secret = 2500,
-	Monsters = 6500,
-}
-local MAKS_TAS = 150 -- lebih dari ini, ikan langsung dijual otomatis
+local HARGA_IKAN = { Common = 8, Uncommon = 20, Rare = 50, Epic = 120, Legendary = 350, Mythic = 900, Secret = 2500, Monsters = 6000 }
 
--- ===== Daftar Ikan Tambahan (Asset ID) =====
-local IKAN_TAMBAHAN_IDS = {
-	130843005739076,
-	14483146825,
-	9171712297,
-	14486972808,
+-- Tier Monsters: ikan dari Fish Pack. Model 3D diambil dari ReplicatedStorage/FishAssets
+-- (lihat README_IMPORT_MONSTERS.txt untuk langkah import GLB di Roblox Studio).
+local MONSTER_FISH = {
+	{ name = "DeepSeaAnglerfish", label = "Abyssal Dread Angler", min = 45, max = 140, rarity = "Monsters", asset = "Fish_DeepSeaAnglerfish" },
+	{ name = "ReefClownfin", label = "Bloodreef Horror", min = 0.4, max = 2.2, rarity = "Monsters", asset = "Fish_ReefClownfin" },
+	{ name = "EmeraldBass", label = "Violet Maw Bass", min = 1.2, max = 6.5, rarity = "Monsters", asset = "Fish_EmeraldBass" },
+	{ name = "RoyalLanternKoi", label = "Dread Lantern Koi", min = 2, max = 9.8, rarity = "Monsters", asset = "Fish_RoyalLanternKoi" },
+	{ name = "ArmoredPuffer", label = "Abyssal Thorn Puffer", min = 3.1, max = 11.4, rarity = "Monsters", asset = "Fish_ArmoredPuffer" },
+	{ name = "CrystalPrismTrout", label = "Void Prism Predator", min = 5.5, max = 19, rarity = "Monsters", asset = "Fish_CrystalPrismTrout" },
+	{ name = "MagmaSawshark", label = "Crimson Ruin Sawshark", min = 28, max = 95, rarity = "Monsters", asset = "Fish_MagmaSawshark" },
+	{ name = "VoidLeviathan", label = "The Void Leviathan", min = 100, max = 280, rarity = "Monsters", asset = "Fish_VoidLeviathan" },
 }
+
+-- Dua kolam pancing: laut untuk ikan besar, danau untuk ikan kecil.
+-- LX Fishing memilih ikan berdasarkan atribut Pool pada part bertag LX_FishingZone.
+local function getAverageWeight(fish)
+	local minWeight = tonumber(fish.min) or 0
+	local maxWeight = tonumber(fish.max) or minWeight
+	return (minWeight + maxWeight) / 2
+end
+
+local seaPool, lakePool = {}, {}
+local function addFishToPool(fish)
+	if type(fish) ~= "table" or type(fish.name) ~= "string" then return end
+	if getAverageWeight(fish) <= 20 then
+		table.insert(lakePool, fish.name)
+	else
+		table.insert(seaPool, fish.name)
+	end
+end
+
+if type(Settings.fish) == "table" then
+	for _, fish in ipairs(Settings.fish) do addFishToPool(fish) end
+	for _, monster in ipairs(MONSTER_FISH) do
+		local found
+		for _, existing in ipairs(Settings.fish) do
+			if type(existing) == "table" and existing.name == monster.name then found = existing; break end
+		end
+		if not found then found = {}; table.insert(Settings.fish, found) end
+		found.name = monster.name
+		found.label = monster.label
+		found.rarity = "Monsters"
+		found.min = monster.min
+		found.max = monster.max
+		-- Monsters tetap langka, tetapi peluangnya tidak nol.
+		found.chance = 0.002
+		found.asset = monster.asset
+		addFishToPool(found)
+	end
+end
+
+-- FIX LUCK: Monsters harus ikut urutan rarity (setelah Secret). Sebelumnya tidak terdaftar,
+-- sehingga rank-nya 1 dan luck^(rank-1) = 1: berapa pun luck-nya, peluang Monsters tidak naik.
+if not table.find(Catalog.RARITIES, "Monsters") then
+	table.insert(Catalog.RARITIES, "Monsters")
+end
+Settings.rarity.Monsters = Settings.rarity.Monsters or { weight = 0.002, seconds = 18, power = 1.7 }
+
+-- Settings.pools dipakai langsung oleh LX_Fishing saat cast masuk zona.
+Settings.pools = Settings.pools or {}
+local function uniqueNames(names)
+	local result, seen = {}, {}
+	for _, name in ipairs(names) do if not seen[name] then seen[name] = true; table.insert(result, name) end end
+	return result
+end
+Settings.pools.Laut = uniqueNames(seaPool)
+Settings.pools.Danau = uniqueNames(lakePool)
+
+local MAKS_TAS = 150 -- lebih dari ini, ikan langsung dijual otomatis
 
 -- ===== Remote =====
 local folder = Instance.new("Folder")
@@ -61,6 +131,7 @@ local function muat(p)
 	if not ok or type(d) ~= "table" then d = {} end
 	d.rods = type(d.rods) == "table" and d.rods or {}
 	d.ikan = type(d.ikan) == "table" and d.ikan or {}
+	d.tercatat = type(d.tercatat) == "table" and d.tercatat or {}
 	d.rods.Driftwood = true
 	return d
 end
@@ -80,190 +151,14 @@ local function ubahKoin(p, n)
 end
 
 local infoIkan = {}
-local function segarkanInfoIkan()
-	table.clear(infoIkan)
-	for _, f in Settings.fish do
-		infoIkan[f.name] = f
+for _, f in ipairs(Settings.fish or {}) do
+	if type(f) == "table" and type(f.name) == "string" then infoIkan[f.name] = f end
+end
+for _, monster in ipairs(MONSTER_FISH) do
+	if not infoIkan[monster.name] then
+		infoIkan[monster.name] = { name = monster.name, label = monster.label, rarity = "Monsters", min = monster.min, max = monster.max }
 	end
 end
-segarkanInfoIkan()
-
--- Klasifikasi ukuran -> tier, berat, dan tarikan:
--- Kecil (< 3.5 stud): Common, Uncommon, Rare, sampai Epic (tarikan gampang)
--- Sedang (3.5 - < 9.0 stud): Legendary, Mythic, sampai Secret (tarikan sedang-berat)
--- Besar (>= 9.0 stud): Monsters (tarikan berat, dipegang dua tangan ke atas)
-local function klasifikasiDariUkuran(panjangStud: number): (string, string, number, number, number, number)
-	if panjangStud < 1.2 then
-		return "Kecil", "Common", 0.4, 1.8, 0.55, 4
-	elseif panjangStud < 2.0 then
-		return "Kecil", "Uncommon", 1.2, 4.5, 0.72, 6
-	elseif panjangStud < 2.7 then
-		return "Kecil", "Rare", 3, 10, 0.92, 8
-	elseif panjangStud < 3.5 then
-		return "Kecil", "Epic", 8, 28, 1.1, 10
-	elseif panjangStud < 5.2 then
-		return "Sedang", "Legendary", 18, 65, 1.3, 13
-	elseif panjangStud < 7.0 then
-		return "Sedang", "Mythic", 35, 120, 1.48, 16
-	elseif panjangStud < 9.0 then
-		return "Sedang", "Secret", 60, 210, 1.62, 18
-	else
-		local ekstra = math.max(0, panjangStud - 9)
-		local power = 1.85 + math.min(0.4, ekstra * 0.015)
-		local seconds = 21 + math.min(7, math.floor(ekstra * 0.25))
-		local minW = math.round(180 + math.min(400, ekstra * 10))
-		local maxW = math.round(minW * 3.5)
-		return "Besar", "Monsters", minW, maxW, power, seconds
-	end
-end
-
-local function rapikanNamaIkan(raw: string): string
-	local s = raw:gsub("_+", " "):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
-	return s
-end
-
--- Pisahkan isi asset satu per satu (jika asset berupa pack/Folder/Model berisi banyak ikan)
-local function kumpulkanModelSatuan(root: Instance, out: { { model: Model, label: string } })
-	local function proses(inst: Instance)
-		if inst:IsA("Folder") then
-			for _, c in inst:GetChildren() do
-				proses(c)
-			end
-		elseif inst:IsA("Model") then
-			local hasDirectPart = false
-			local childModels = {}
-			local childFolders = {}
-			for _, c in inst:GetChildren() do
-				if c:IsA("BasePart") then
-					hasDirectPart = true
-				elseif c:IsA("Model") then
-					table.insert(childModels, c)
-				elseif c:IsA("Folder") then
-					table.insert(childFolders, c)
-				end
-			end
-			if not hasDirectPart and (#childModels >= 2 or #childFolders >= 1) then
-				for _, c in inst:GetChildren() do
-					proses(c)
-				end
-			else
-				table.insert(out, { model = inst, label = rapikanNamaIkan(inst.Name) })
-			end
-		elseif inst:IsA("BasePart") then
-			local m = Instance.new("Model")
-			m.Name = inst.Name
-			local clonePart = inst:Clone()
-			clonePart.Parent = m
-			m.PrimaryPart = clonePart
-			table.insert(out, { model = m, label = rapikanNamaIkan(inst.Name) })
-		end
-	end
-	for _, c in root:GetChildren() do
-		proses(c)
-	end
-end
-
-local function bersihkanModelSatuan(srcModel: Model, kode: string): Model?
-	local model = srcModel:Clone()
-	for _, d in model:GetDescendants() do
-		if d:IsA("LuaSourceContainer")
-			or d:IsA("ProximityPrompt")
-			or d:IsA("ClickDetector")
-			or d:IsA("Humanoid")
-			or d:IsA("Seat")
-			or d:IsA("VehicleSeat")
-			or d:IsA("JointInstance")
-			or d:IsA("Constraint")
-			or d:IsA("BodyMover")
-			or d:IsA("ForceField")
-		then
-			d:Destroy()
-		elseif d:IsA("BasePart") then
-			d.Anchored = false
-			d.CanCollide = false
-			d.CanQuery = false
-			d.CanTouch = false
-			d.Massless = true
-		end
-	end
-
-	local firstPart: BasePart? = model:FindFirstChildWhichIsA("BasePart", true)
-	if not firstPart then
-		model:Destroy()
-		return nil
-	end
-	model.PrimaryPart = firstPart
-	model.Name = kode
-	return model
-end
-
--- Muat 4 asset ikan tambahan di server lalu pisahkan satu per satu ke LX_Fishing/Fish
-task.spawn(function()
-	local fishFolder = LX:FindFirstChild("Fish")
-	if not fishFolder then
-		fishFolder = Instance.new("Folder")
-		fishFolder.Name = "Fish"
-		fishFolder.Parent = LX
-	end
-
-	local sudahAdaNama = {}
-	for _, f in Settings.fish do
-		sudahAdaNama[f.name] = true
-	end
-
-	for _, assetId in IKAN_TAMBAHAN_IDS do
-		local ok, container = pcall(function()
-			return InsertService:LoadAsset(assetId)
-		end)
-		if not ok or not container then
-			warn("[LX Fishing] Gagal memuat asset ikan " .. tostring(assetId) .. ": " .. tostring(container))
-			continue
-		end
-
-		local daftarModel: { { model: Model, label: string } } = {}
-		kumpulkanModelSatuan(container, daftarModel)
-
-		for idx, item in daftarModel do
-			local label = item.label
-			if label == "" or label == "Model" or label == "Part" or label == "Folder" then
-				label = "Ikan " .. tostring(assetId) .. (#daftarModel > 1 and (" #" .. idx) or "")
-			end
-			local safeSlug = label:gsub("[^%w]+", "_")
-			local kode = string.format("Ikan_%d_%d_%s", assetId, idx, safeSlug)
-			local cleaned = bersihkanModelSatuan(item.model, kode)
-			if not cleaned then
-				continue
-			end
-
-			local lama = fishFolder:FindFirstChild(kode)
-			if lama then lama:Destroy() end
-			cleaned.Parent = fishFolder
-
-			local ext = cleaned:GetExtentsSize()
-			local panjangAsli = math.max(ext.X, ext.Y, ext.Z)
-			local kategori, rarity, minW, maxW, power, seconds = klasifikasiDariUkuran(panjangAsli)
-
-			if not sudahAdaNama[kode] then
-				sudahAdaNama[kode] = true
-				table.insert(Settings.fish, {
-					name = kode,
-					label = label,
-					assetId = assetId,
-					rarity = rarity,
-					min = minW,
-					max = maxW,
-					power = power,
-					seconds = seconds,
-					sizeCategory = kategori,
-					modelStuds = panjangAsli,
-				})
-			end
-		end
-
-		container:Destroy()
-		segarkanInfoIkan()
-	end
-end)
 
 local function nilaiIkan(e)
 	local f = infoIkan[e.f] or {}
@@ -288,25 +183,10 @@ local function buatTool(e)
 	handle.Size = Vector3.new(0.4, 0.4, 0.4)
 	handle.Transparency = 1
 	handle.CanCollide = false
-	handle.CanQuery = false
-	handle.CanTouch = false
 	handle.Massless = true
 	handle.Parent = tool
 	tool.Grip = CFrame.new(0, -0.15, 0)
 	local tinggiIkan = 0.5
-
-	local f = infoIkan[e.f] or {}
-	local panjangAkhir = f.modelStuds or 1.5
-	local kategoriUkuran = f.sizeCategory
-	if not kategoriUkuran then
-		if e.r == "Monsters" or panjangAkhir >= 9.0 then
-			kategoriUkuran = "Besar"
-		elseif e.r == "Legendary" or e.r == "Mythic" or e.r == "Secret" or panjangAkhir >= 3.5 then
-			kategoriUkuran = "Sedang"
-		else
-			kategoriUkuran = "Kecil"
-		end
-	end
 
 	local model = Catalog.spawn(e.f, e.m)
 	if model then
@@ -322,37 +202,25 @@ local function buatTool(e)
 				d.Massless = true
 			end
 		end
+		local f = infoIkan[e.f] or {}
 		local lo, hi = f.min or 1, f.max or 3
 		local size = model:GetExtentsSize()
 		local panjang = math.max(size.X, size.Y, size.Z)
 		local target = FishSize.studs(e.f, e.w, lo, hi)
-		-- Spesies tambahan/mutasi yang tidak ada di tabel tetap memakai proporsi model aslinya,
-		-- namun dibatasi agar ikan raksasa tetap muat dipegang di atas kepala tanpa menutupi seluruh map.
-		if target and panjang > 0 then
+		-- Spesies tambahan/mutasi yang tidak ada di tabel tetap memakai proporsi model aslinya.
+		if e.r == "Monsters" and panjang > 0 then
+			-- Ukuran khusus Monsters: 8–13 studs, selalu terasa lebih besar dari Secret.
+			local monsterScale = math.clamp(14 + ((e.w - lo) / math.max(hi - lo, 1)) * 6, 14, 20)
+			model:ScaleTo(model:GetScale() * monsterScale / panjang)
+		elseif target and panjang > 0 then
 			model:ScaleTo(model:GetScale() * target / panjang)
-		elseif panjang > 11 then
-			model:ScaleTo(model:GetScale() * 11 / panjang)
 		end
 		local box, scaled = model:GetBoundingBox()
 		tinggiIkan = scaled.Y
 		local length = math.max(scaled.X, scaled.Y, scaled.Z)
-		panjangAkhir = length
-		if e.r == "Monsters" or length >= 4.5 then
-			kategoriUkuran = "Besar"
-		elseif length >= 2.2 and kategoriUkuran == "Kecil" then
-			kategoriUkuran = "Sedang"
-		end
-
-		local support
-		if kategoriUkuran == "Besar" then
-			-- Kedua tangan diangkat ke atas kepala: ikan berada melintang di atas kedua tangan.
-			support = handle.CFrame * CFrame.new(-0.85, -(scaled.Y / 2 + 0.45), -0.15)
-				* CFrame.Angles(math.rad(180), math.rad(90), 0)
-		else
-			-- Tangan menyangga perut dekat ekor; ikan melintang di depan, bukan keluar dari kepalan.
-			support = handle.CFrame * CFrame.new(-length * 0.18, scaled.Y / 2 + 0.08, -0.45)
-				* CFrame.Angles(0, math.rad(90), 0)
-		end
+		-- Tangan menyangga perut dekat ekor; ikan melintang di depan, bukan keluar dari kepalan.
+		local support = handle.CFrame * CFrame.new(-length * 0.18, scaled.Y / 2 + 0.08, -0.45)
+			* CFrame.Angles(0, math.rad(90), 0)
 		model:PivotTo(support * box:ToObjectSpace(model:GetPivot()))
 		local cm = FishSize.centimeters(e.f, e.w, lo, hi)
 		if cm then
@@ -369,14 +237,11 @@ local function buatTool(e)
 		model.Parent = tool
 	end
 
-	tool:SetAttribute("UkuranKategori", kategoriUkuran)
-	tool:SetAttribute("PeganganDuaTangan", kategoriUkuran == "Besar")
-
 	-- papan nama di atas ikan saat dipegang
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(200, 48)
+	bb.Size = UDim2.fromOffset(180, 44)
 	bb.StudsOffset = Vector3.new(0, tinggiIkan + 0.9, 0)
-	bb.MaxDistance = 45
+	bb.MaxDistance = 40
 	bb.Adornee = handle
 	bb.Parent = handle
 	local t = Instance.new("TextLabel")
@@ -384,25 +249,10 @@ local function buatTool(e)
 	t.BackgroundTransparency = 1
 	t.Font = Enum.Font.GothamBold
 	t.TextScaled = true
-	t.TextColor3 = Color3.new(1, 1, 1)
-	t.TextStrokeTransparency = 0.25
-	if e.r == "Monsters" then
-		t.Font = Enum.Font.FredokaOne
-		t.TextColor3 = Color3.new(1, 1, 1)
-		t.TextStrokeColor3 = Color3.fromRGB(22, 0, 32)
-		t.TextStrokeTransparency = 0
-		t.Text = string.format("☠ %s ☠\n%.1f lb · MONSTERS", e.l, e.w)
-		local grad = Instance.new("UIGradient")
-		grad.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(135, 8, 28)),
-			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(78, 8, 110)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(155, 12, 48)),
-		})
-		grad.Rotation = 18
-		grad.Parent = t
-	else
-		t.Text = string.format("%s\n%.1f lb · %s", e.l, e.w, e.r)
-	end
+	t.TextColor3 = e.r == "Monsters" and Color3.fromRGB(180, 35, 85) or Color3.new(1, 1, 1)
+	t.TextStrokeColor3 = e.r == "Monsters" and Color3.fromRGB(35, 0, 35) or Color3.new(0, 0, 0)
+	t.TextStrokeTransparency = e.r == "Monsters" and 0.05 or 0.3
+	t.Text = string.format("%s\n%.1f lb · %s", e.l, e.w, e.r)
 	t.Parent = bb
 	return tool
 end
@@ -420,8 +270,6 @@ local function buatToolAman(e)
 	t:SetAttribute("IkanId", e.id)
 	t:SetAttribute("Rarity", e.r)
 	t:SetAttribute("Berat", e.w)
-	t:SetAttribute("UkuranKategori", e.r == "Monsters" and "Besar" or "Kecil")
-	t:SetAttribute("PeganganDuaTangan", e.r == "Monsters")
 	return t
 end
 
@@ -521,11 +369,17 @@ end)
 Fishing.caught:Connect(function(p, catch)
 	local d = data[p]
 	if not d then return end
+	local monsterDef
+	for _, def in ipairs(MONSTER_FISH) do
+		if def.name == catch.fish then monsterDef = def break end
+	end
 	local e = {
 		id = HttpService:GenerateGUID(false),
-		f = catch.fish, l = catch.label, r = catch.rarity or "Common",
+		f = catch.fish, l = (monsterDef and monsterDef.label) or catch.label,
+		r = monsterDef and "Monsters" or (catch.rarity or "Common"),
 		w = tonumber(catch.weight) or 1, m = catch.mutation,
 	}
+	d.tercatat[e.f] = true
 	if #d.ikan >= MAKS_TAS then
 		local n = nilaiIkan(e)
 		ubahKoin(p, n)
@@ -552,7 +406,24 @@ local function ringkas(p)
 		total += n
 		table.insert(ikan, { id = e.id, nama = e.l, rarity = e.r, berat = e.w, harga = n })
 	end
-	return { koin = koin(p), rods = rods, ikan = ikan, total = total, auto = p:GetAttribute("LX_Auto") == true }
+	local katalog, sudahAda = {}, {}
+	for _, f in ipairs(Settings.fish) do
+		if type(f) == "table" and type(f.name) == "string" and not sudahAda[f.name] then
+			sudahAda[f.name] = true
+			table.insert(katalog, { id = f.name, nama = f.label or f.name, rarity = f.rarity or "Common", tertangkap = d.tercatat[f.name] == true })
+		end
+	end
+	for _, monster in ipairs(MONSTER_FISH) do
+		local found = false
+		for _, entry in ipairs(katalog) do
+			if entry.id == monster.name then found = true break end
+		end
+		if not found then
+			table.insert(katalog, { id = monster.name, nama = monster.label, rarity = "Monsters", tertangkap = d.tercatat[monster.name] == true })
+		end
+	end
+	table.sort(katalog, function(a, b) if a.rarity == b.rarity then return a.nama < b.nama end return a.rarity < b.rarity end)
+	return { koin = koin(p), rods = rods, ikan = ikan, total = total, katalog = katalog, auto = p:GetAttribute("LX_Auto") == true }
 end
 
 local jeda: { [Player]: number } = {}
@@ -739,8 +610,36 @@ task.spawn(function()
 			display.Parent = toko
 		end
 	end
-	-- ember ikan di meja
-	blok("Ember", Vector3.new(1.4, 1.2, 1.4), CFrame.new(3.5, 4.5, -2.5), Color3.fromRGB(70, 110, 150), Enum.Material.Metal)
+	-- Buku koleksi ikan di atas meja (menggantikan blok/ember biru lama).
+	local bookCover = blok("BukuKoleksiIkan", Vector3.new(1.65, 0.22, 2.05),
+		CFrame.new(3.5, 3.98, -2.5) * CFrame.Angles(0, math.rad(-12), 0),
+		Color3.fromRGB(42, 78, 125), Enum.Material.Leather)
+	local pages = blok("HalamanBukuIkan", Vector3.new(1.48, 0.12, 1.92),
+		CFrame.new(3.5, 4.15, -2.5) * CFrame.Angles(0, math.rad(-12), 0),
+		Color3.fromRGB(238, 226, 190), Enum.Material.SmoothPlastic)
+	local bookTitle = Instance.new("SurfaceGui")
+	bookTitle.Face = Enum.NormalId.Top
+	bookTitle.PixelsPerStud = 60
+	bookTitle.Parent = pages
+	local bookText = Instance.new("TextLabel")
+	bookText.Size = UDim2.fromScale(1, 1)
+	bookText.BackgroundTransparency = 1
+	bookText.Text = "BUKU IKAN"
+	bookText.Font = Enum.Font.Fantasy
+	bookText.TextScaled = true
+	bookText.TextColor3 = Color3.fromRGB(45, 55, 75)
+	bookText.Parent = bookTitle
+	local bookPrompt = Instance.new("ProximityPrompt")
+	bookPrompt.ActionText = "Buka Koleksi"
+	bookPrompt.ObjectText = "Buku Ikan"
+	bookPrompt.KeyboardKeyCode = Enum.KeyCode.E
+	bookPrompt.HoldDuration = 0
+	bookPrompt.MaxActivationDistance = 10
+	bookPrompt.RequiresLineOfSight = false
+	bookPrompt.Parent = bookCover
+	bookPrompt.Triggered:Connect(function(p)
+		buka:FireClient(p, "buku")
+	end)
 	toko.Parent = workspace
 
 	-- penjaga toko

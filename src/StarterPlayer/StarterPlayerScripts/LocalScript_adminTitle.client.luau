@@ -17,6 +17,10 @@ local adminFeedback = remotes:WaitForChild("AdminFeedback")
 local saveCustomTitle = remotes:WaitForChild("SaveCustomTitle")
 local globalAnnounce = remotes:WaitForChild("GlobalAnnounce")
 local adminFetchPlayers = remotes:WaitForChild("AdminFetchPlayers")
+
+-- Remote pengaturan Luck Fishing global (ditampilkan di dalam Panel Admin).
+local luckFolder = ReplicatedStorage:WaitForChild("LX_LuckFishing", 20)
+local luckRemote = luckFolder and luckFolder:WaitForChild("Aksi", 10)
  
 -- ===== 10 FONT BERBEDA =====
 local FONTS = {
@@ -768,7 +772,99 @@ end
 rebuildAdminPanel = function()
     clearChildren(adminScroll)
     makeAdminBtn("🔄 Muat Ulang Daftar Pemain", ABU, 1, rebuildAdminPanel)
-    
+
+    -- Pengaturan Luck Fishing berada langsung di Panel Admin, bukan tombol/panel terpisah.
+    makeSectionLabel("🎣 LUCK FISHING GLOBAL — Semua Server", 2)
+    local luckStatusText = "Status Luck: memuat..."
+    local luckStatusLabel = Instance.new("TextLabel")
+    luckStatusLabel.LayoutOrder = 3
+    luckStatusLabel.Size = UDim2.new(1, -6, 0, 34)
+    luckStatusLabel.BackgroundColor3 = Color3.fromRGB(26, 30, 38)
+    luckStatusLabel.TextColor3 = Color3.fromRGB(255, 225, 140)
+    luckStatusLabel.Font = Enum.Font.GothamBold
+    luckStatusLabel.TextSize = 12
+    luckStatusLabel.TextWrapped = true
+    luckStatusLabel.Text = luckStatusText
+    luckStatusLabel.Parent = adminScroll
+    corner(luckStatusLabel, 6)
+
+    local luckMultiplierBox = Instance.new("TextBox")
+    luckMultiplierBox.LayoutOrder = 4
+    luckMultiplierBox.Size = UDim2.new(1, -6, 0, 32)
+    luckMultiplierBox.BackgroundColor3 = Color3.fromRGB(26, 30, 38)
+    luckMultiplierBox.TextColor3 = Color3.new(1, 1, 1)
+    luckMultiplierBox.Font = Enum.Font.Gotham
+    luckMultiplierBox.TextSize = 13
+    luckMultiplierBox.PlaceholderText = "Multiplier Luck (1-100, contoh 100)"
+    luckMultiplierBox.Text = "100"
+    luckMultiplierBox.ClearTextOnFocus = false
+    luckMultiplierBox.Parent = adminScroll
+    corner(luckMultiplierBox, 6)
+
+    local luckMinutesBox = Instance.new("TextBox")
+    luckMinutesBox.LayoutOrder = 5
+    luckMinutesBox.Size = UDim2.new(1, -6, 0, 32)
+    luckMinutesBox.BackgroundColor3 = Color3.fromRGB(26, 30, 38)
+    luckMinutesBox.TextColor3 = Color3.new(1, 1, 1)
+    luckMinutesBox.Font = Enum.Font.Gotham
+    luckMinutesBox.TextSize = 13
+    luckMinutesBox.PlaceholderText = "Durasi menit (1-180, contoh 30)"
+    luckMinutesBox.Text = "30"
+    luckMinutesBox.ClearTextOnFocus = false
+    luckMinutesBox.Parent = adminScroll
+    corner(luckMinutesBox, 6)
+
+    local function invokeLuck(action, payload)
+        if not luckRemote then
+            luckStatusLabel.Text = "Luck Fishing belum siap. Pastikan Script_luckFishing berjalan di ServerScriptService."
+            return
+        end
+        task.spawn(function()
+            local callOk, result = pcall(function()
+                return luckRemote:InvokeServer(action, payload or {})
+            end)
+            if not luckStatusLabel.Parent then return end
+            if not callOk or type(result) ~= "table" then
+                luckStatusLabel.Text = "Gagal menghubungi sistem Luck Fishing. Periksa Output server."
+                return
+            end
+            local st = result.status or result
+            if result.message then
+                luckStatusLabel.Text = result.message
+            end
+            if st.active then
+                local mins = math.ceil((tonumber(st.remaining) or 0) / 60)
+                luckStatusLabel.Text = (result.message and (result.message .. "\n") or "") .. "🟢 AKTIF x" .. tostring(st.multiplier) .. " • sisa " .. tostring(mins) .. " menit"
+            elseif not result.message then
+                luckStatusLabel.Text = "🔴 Luck Fishing NONAKTIF"
+            end
+        end)
+    end
+
+    local luckButtons = makeRowContainer(6, 34)
+    makeGridBtn(luckButtons, "⚡ AKTIFKAN GLOBAL", Color3.fromRGB(34, 125, 82), function()
+        local multiplier = tonumber(luckMultiplierBox.Text)
+        local minutes = tonumber(luckMinutesBox.Text)
+        if not multiplier or not minutes then
+            luckStatusLabel.Text = "Masukkan angka multiplier dan durasi terlebih dahulu."
+            return
+        end
+        invokeLuck("set", {multiplier = multiplier, minutes = minutes})
+    end)
+    makeGridBtn(luckButtons, "⛔ MATIKAN LUCK", Color3.fromRGB(145, 55, 55), function()
+        invokeLuck("off", {})
+    end)
+
+    local luckRefreshRow = makeRowContainer(7, 30)
+    makeGridBtn(luckRefreshRow, "↻ Cek Status Luck", ABU, function()
+        invokeLuck("status", {})
+    end)
+    makeGridBtn(luckRefreshRow, "Atur Default x100 / 30m", ABU, function()
+        luckMultiplierBox.Text = "100"
+        luckMinutesBox.Text = "30"
+    end)
+    invokeLuck("status", {})
+
     local ok, daftar = pcall(function()
         return adminFetchPlayers:InvokeServer()
     end)

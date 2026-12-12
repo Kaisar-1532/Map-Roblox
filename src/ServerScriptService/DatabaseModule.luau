@@ -12,7 +12,7 @@ local DatabaseModule = {}
 -- Game Creator (pemilik map) OTOMATIS menjadi Owner (AdminRank = 2).
 -- Tambahkan UserId teman dekat/co-owner di dalam tabel ini bila perlu:
 DatabaseModule.OWNER_IDS = {
--- Contoh: 123456789,
+    10112751829, -- Owner experience
 }
 
 DatabaseModule.SCHEMA_VERSION = 2
