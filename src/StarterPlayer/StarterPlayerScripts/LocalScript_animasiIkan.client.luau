@@ -1,5 +1,5 @@
 -- Animasi memegang ikan untuk R15 dan R6 + orientasi ikan di tangan.
--- Ikan kecil: satu tangan kanan. Sedang: dua tangan di depan. Besar: digendong di depan badan (lengan ke depan-bawah, badan condong ke belakang), BUKAN diangkat ke atas.
+-- Ikan kecil: satu tangan kanan. Sedang: dua tangan di depan. Besar: kedua lengan diangkat membentuk V (\\ ↑ /) dan ikan di atas tangan seperti sedang berenang (menghadap depan, punggung ke atas).
 -- Badan ikan selalu melintang (->) tegak lurus arah hadap pemain, punggung di atas (berdiri, bukan rebahan).
 if _G.__LXAnimasiIkanLoaded then
 	return
@@ -141,9 +141,8 @@ local function orientFish(character: Model, st: State)
 		center = rGrip + up * (info.tinggi / 2 + 0.05) + right * (info.panjang * 0.18)
 	elseif st.mode == "Besar" then
 		if not (rGrip and lGrip) then return end
-		-- ikan besar rebah melintang di atas kedua lengan, agak di depan dada
-		local fwd = -right:Cross(up)
-		center = (rGrip + lGrip) / 2 + up * math.min(info.tinggi * 0.3, 1.4) + fwd * (info.tinggi * 0.35 + 0.6)
+		-- ikan besar di atas kedua tangan yang terangkat, badan sejajar arah hadap (seperti berenang)
+		center = (rGrip + lGrip) / 2 + up * (info.tinggi / 2 + 0.4)
 	else
 		if rGrip and lGrip then
 			center = (rGrip + lGrip) / 2 + up * (info.tinggi / 2 + 0.06)
@@ -156,12 +155,23 @@ local function orientFish(character: Model, st: State)
 
 	local L, U = info.lengthAxis, info.upAxis
 	local T = L:Cross(U)
+	if st.mode == "Besar" then
+		-- panjang ikan searah hadap pemain (kepala di depan)
+		right = -right:Cross(up)
+	end
 	local back = right:Cross(up)
 	local function img(v: Vector3): Vector3
 		return right * v:Dot(L) + up * v:Dot(U) + back * v:Dot(T)
 	end
 	local rot = CFrame.fromMatrix(Vector3.zero,
 		img(Vector3.new(1, 0, 0)), img(Vector3.new(0, 1, 0)), img(Vector3.new(0, 0, 1)))
+	-- animasi berenang saat dipegang: ekor mengibas (yaw), badan berguling pelan, naik-turun halus
+	local tt = os.clock()
+	local amp = math.clamp(3 / math.max(info.panjang, 1), 0.25, 1)
+	local goyang = CFrame.Angles(0, math.sin(tt * 5.5) * 0.22 * amp + 0.05, 0)
+		* CFrame.Angles(0, 0, math.sin(tt * 3.1) * 0.07)
+	rot = goyang * rot
+	center += up * (math.sin(tt * 2.2) * 0.12)
 	local pivotPos = center - rot:VectorToWorldSpace(info.centerOffset)
 	local desiredPivot = CFrame.new(pivotPos) * rot
 	local desiredRoot = desiredPivot * info.pivotOffset:Inverse()
@@ -251,17 +261,17 @@ RunService.PreSimulation:Connect(function(dt: number)
 		local k = st.weight * st.weight * (3 - 2 * st.weight)
 		local targets: { [string]: CFrame } = {}
 		if st.mode == "Besar" then
-			local sway = math.sin(t * 2.2) * math.rad(2.0)
+			local sway = math.sin(t * 2.2) * math.rad(2.5)
 			if st.isR6 then
-				targets["Right Shoulder"] = CFrame.Angles(math.rad(-10), 0, math.rad(80) + sway)
-				targets["Left Shoulder"] = CFrame.Angles(math.rad(-24), 0, math.rad(-68) - sway)
+				targets["Right Shoulder"] = CFrame.Angles(0, 0, math.rad(150) + sway)
+				targets["Left Shoulder"] = CFrame.Angles(0, 0, math.rad(-150) - sway)
 			else
-				-- lengan lurus ke depan sedikit ke bawah, tangan bertemu di bawah perut ikan
-				targets["Waist"] = CFrame.Angles(math.rad(-9) + sway * 0.5, 0, 0)
-				targets["RightShoulder"] = CFrame.Angles(math.rad(78) + sway, 0, math.rad(-20))
-				targets["RightElbow"] = CFrame.Angles(math.rad(32), 0, 0)
-				targets["LeftShoulder"] = CFrame.Angles(math.rad(78) + sway, 0, math.rad(20))
-				targets["LeftElbow"] = CFrame.Angles(math.rad(32), 0, 0)
+				-- lengan terangkat ke atas sedikit membuka keluar: \ ↑ /
+				targets["Waist"] = CFrame.Angles(math.rad(-4), 0, 0)
+				targets["RightShoulder"] = CFrame.Angles(math.rad(165) + sway, 0, math.rad(-24))
+				targets["RightElbow"] = CFrame.Angles(math.rad(8), 0, 0)
+				targets["LeftShoulder"] = CFrame.Angles(math.rad(165) + sway, 0, math.rad(24))
+				targets["LeftElbow"] = CFrame.Angles(math.rad(8), 0, 0)
 			end
 		elseif st.mode == "Sedang" then
 			local bob = math.sin(t * 2.8) * math.rad(2.5)

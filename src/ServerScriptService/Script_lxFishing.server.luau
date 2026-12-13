@@ -69,9 +69,9 @@ local function getAverageWeight(fish)
 end
 
 local seaPool, lakePool = {}, {}
-local function addFishToPool(fish)
+local function addFishToPool(fish, rataRata)
 	if type(fish) ~= "table" or type(fish.name) ~= "string" then return end
-	if getAverageWeight(fish) <= 20 then
+	if (rataRata or getAverageWeight(fish)) <= 20 then
 		table.insert(lakePool, fish.name)
 	else
 		table.insert(seaPool, fish.name)
@@ -94,7 +94,8 @@ if type(Settings.fish) == "table" then
 		-- peluang per ikan (jumlah per tier: Mythic 1.2, Secret 0.35, Monsters 0.04); Monsters tetap tidak nol.
 		found.chance = monster.chance
 		found.asset = monster.asset
-		addFishToPool(found)
+		-- kolam ditentukan dari ukuran asli ikan (bukan berat baru yang jauh lebih besar): ikan kecil tetap di danau
+		addFishToPool(found, 0.05 * (monster.length or 10) ^ 2.2)
 	end
 end
 
@@ -228,7 +229,7 @@ local function buatTool(e)
 		local pack = PACK_BY_NAME[e.f]
 		local frac = math.clamp((e.w - lo) / math.max(hi - lo, 1e-6), 0, 1)
 		-- Ukuran pegang mengikuti BERAT: panjang ~ berat^0.36 (1000 lb ≈ 27 stud). Jenis ikan hanya memberi batas bawah.
-		local dariBerat = math.clamp(2.2 * math.max(e.w, 0.1) ^ 0.36, 1.5, 36)
+		local dariBerat = math.clamp(2.2 * math.max(e.w, 0.1) ^ 0.36, 1.5, 40)
 		local dariJenis = 0
 		if e.r == "Monsters" then
 			dariJenis = 14 + frac * 6
@@ -303,10 +304,21 @@ local function buatTool(e)
 	t.BackgroundTransparency = 1
 	t.Font = Enum.Font.GothamBold
 	t.TextScaled = true
-	t.TextColor3 = e.r == "Monsters" and Color3.fromRGB(180, 35, 85) or Color3.new(1, 1, 1)
-	t.TextStrokeColor3 = e.r == "Monsters" and Color3.fromRGB(35, 0, 35) or Color3.new(0, 0, 0)
-	t.TextStrokeTransparency = e.r == "Monsters" and 0.05 or 0.3
+	t.TextColor3 = e.r == "Monsters" and Color3.fromRGB(255, 255, 255) or Color3.new(1, 1, 1)
+	t.TextStrokeColor3 = e.r == "Monsters" and Color3.fromRGB(10, 0, 16) or Color3.new(0, 0, 0)
+	t.TextStrokeTransparency = e.r == "Monsters" and 0 or 0.3
 	t.Text = string.format("%s\n%.1f lb · %s", e.l, e.w, e.r)
+	if e.r == "Monsters" then
+		-- judul seram: gradien merah gelap -> ungu gelap, tepi hampir hitam
+		t.Text = string.format("☠ %s ☠\n%.1f lb · %s", e.l, e.w, e.r)
+		local g = Instance.new("UIGradient")
+		g.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(140, 0, 22)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(96, 8, 70)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(62, 6, 118)),
+		})
+		g.Parent = t
+	end
 	t.Parent = bb
 	return tool
 end

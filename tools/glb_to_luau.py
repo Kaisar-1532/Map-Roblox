@@ -494,6 +494,7 @@ def write_module(name, data, out_dir):
 # ---------------------------------------------------------------- tier & katalog
 # Tier ditentukan UKURAN ikan (panjang sisi terpanjang model, stud): makin besar makin tinggi.
 TIER_MIN_LENGTH = {"Monsters": 40.0, "Secret": 13.9}      # di bawah 13.9 stud -> Mythic
+TIER_MIN_WEIGHT = {"Monsters": 1000.0, "Secret": 800.0, "Mythic": 300.0}   # berat minimum (lb) tiap tier
 TIER_CHANCE_TOTAL = {"Monsters": 0.04, "Secret": 0.35, "Mythic": 1.2}   # jumlah peluang per tier (bobot LX: Common 50 ... Legendary 2.5)
 LABELS = {
     "AbyssLeviathan": "Abyss Leviathan", "CosmicVoidWhale": "Cosmic Void Whale", "MagmaDunkleosteus": "Magma Dunkleosteus",
@@ -526,6 +527,10 @@ def write_catalog(entries, out_path):
     for r in rows:
         inv.setdefault(r["tier"], 0.0)
         inv[r["tier"]] += r["L"] ** -0.7
+    rank = {}
+    for t in ("Monsters", "Secret", "Mythic"):
+        ls = [r["L"] for r in rows if r["tier"] == t]
+        rank[t] = (min(ls), max(ls))
     lines = [
         "-- DIHASILKAN OTOMATIS oleh tools/glb_to_luau.py (paket ikan LihFolk, 34 ikan). Jangan diubah manual;",
         "-- ubah TIER_MIN_LENGTH / TIER_CHANCE_TOTAL / LABELS di tools/glb_to_luau.py lalu jalankan ulang.",
@@ -536,13 +541,16 @@ def write_catalog(entries, out_path):
     ]
     for r in sorted(rows, key=lambda r: (-r["L"])):
         L = r["L"]
-        avg = 0.05 * L ** 2.2
+        lo_l, hi_l = rank[r["tier"]]
+        frac = (L - lo_l) / max(hi_l - lo_l, 1e-6)
+        wmin = TIER_MIN_WEIGHT[r["tier"]] * (1 + 0.5 * frac)   # Monsters >=1000 lb, Secret >=800 lb, Mythic >=300 lb
+        wmax = wmin * 3
         chance = TIER_CHANCE_TOTAL[r["tier"]] * (L ** -0.7) / inv[r["tier"]]
         hold = max(2.5, min(12.0, 1.6 * L ** 0.62))
         lines.append(
             '\t{ id = "%s", label = "%s", rarity = "%s", length = %.1f, min = %.2f, max = %.2f, chance = %.4f, hold = %.1f,'
             ' size = { %.2f, %.2f, %.2f }, body = { %d, %d, %d }, glow = { %d, %d, %d } },'
-            % (r["id"], LABELS[r["id"]], r["tier"], L, avg * 0.5, avg * 1.5, chance, hold,
+            % (r["id"], LABELS[r["id"]], r["tier"], L, wmin, wmax, chance, hold,
                *r["size"], *r["body"], *r["glow"]))
     lines.append("}")
     with open(out_path, "w", newline="\n") as f:

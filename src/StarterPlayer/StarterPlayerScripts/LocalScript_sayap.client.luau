@@ -275,10 +275,11 @@ local petunjuk = Instance.new("TextLabel")
 petunjuk.Position = UDim2.new(0, 8, 1, -22)
 petunjuk.Size = UDim2.new(1, -16, 0, 18)
 petunjuk.BackgroundTransparency = 1
-petunjuk.Text = "Ketuk barang untuk mengambil / menaruh"
+petunjuk.Text = "Geser barang ke kotak bar (atau ketuk barang, lalu ketuk kotak bar / tekan 1-5)"
 petunjuk.TextColor3 = Color3.fromRGB(190, 190, 200)
 petunjuk.Font = Enum.Font.Gotham
-petunjuk.TextSize = 12
+petunjuk.TextSize = 11
+petunjuk.TextWrapped = true
 petunjuk.Parent = inventaris
  
 local kisi = Instance.new("ScrollingFrame")
@@ -384,6 +385,123 @@ local function nomorKecil(kotak, i)
     n.Parent = kotak
 end
  
+
+-- ===== Geser (drag) barang antara hotbar <-> inventaris, dan pilih-lalu-tekan angka =====
+local pilihan = { nama = nil }      -- barang inventaris yang dipilih (ketuk), menunggu kotak bar / tombol 1-5
+local terakhirSeret = 0
+local function baruSeret()
+    return os.clock() - terakhirSeret < 0.2
+end
+
+local function taruhDiSlot(nama, i)
+    -- masukkan barang inventaris `nama` ke kotak bar i; isi lama kotak itu pindah ke inventaris
+    local lama = slot[i]
+    local j = diHotbar(nama)
+    if j then
+        slot[j] = lama            -- sudah di bar: tukar tempat
+    elseif lama then
+        disimpan[lama] = true
+    end
+    slot[i] = nama
+    disimpan[nama] = nil
+    pilihan.nama = nil
+    gambarTas()
+end
+
+local function kembaliKeInventaris(i)
+    local nama = slot[i]
+    if nama then
+        local hum = humanoid()
+        local alat = semuaBarang()[nama]
+        if hum and alat and alat.Parent == player.Character then
+            hum:UnequipTools()
+        end
+        slot[i] = nil
+        disimpan[nama] = true
+    end
+    gambarTas()
+end
+
+local function dalamKotak(gobj, pos)
+    local a, u = gobj.AbsolutePosition, gobj.AbsoluteSize
+    return pos.X >= a.X and pos.X <= a.X + u.X and pos.Y >= a.Y and pos.Y <= a.Y + u.Y
+end
+
+local function seretan(kotak, sumber)
+    kotak.InputBegan:Connect(function(input)
+        if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+            return
+        end
+        local mulai = Vector2.new(input.Position.X, input.Position.Y)
+        local hantu, gerak, akhir
+        local function bersih()
+            if gerak then gerak:Disconnect() end
+            if akhir then akhir:Disconnect() end
+            if hantu then hantu:Destroy() end
+            kisi.ScrollingEnabled = true
+        end
+        gerak = UserInputService.InputChanged:Connect(function(i2)
+            if i2.UserInputType ~= Enum.UserInputType.MouseMovement and i2.UserInputType ~= Enum.UserInputType.Touch then
+                return
+            end
+            local pos = Vector2.new(i2.Position.X, i2.Position.Y)
+            if not hantu and (pos - mulai).Magnitude > 10 then
+                hantu = Instance.new("TextLabel")
+                hantu.Size = UDim2.fromOffset(56, 56)
+                hantu.AnchorPoint = Vector2.new(0.5, 0.5)
+                hantu.BackgroundColor3 = JINGGA
+                hantu.BackgroundTransparency = 0.2
+                hantu.BorderSizePixel = 0
+                hantu.Text = sumber.nama or ""
+                hantu.TextColor3 = Color3.new(1, 1, 1)
+                hantu.Font = Enum.Font.GothamBold
+                hantu.TextSize = 12
+                hantu.TextWrapped = true
+                hantu.ZIndex = 50
+                hantu.Parent = gui
+                sudut(hantu)
+                kisi.ScrollingEnabled = false
+            end
+            if hantu then
+                local inset = gui.AbsolutePosition
+                hantu.Position = UDim2.fromOffset(pos.X - inset.X, pos.Y - inset.Y)
+            end
+        end)
+        akhir = UserInputService.InputEnded:Connect(function(i2)
+            if i2 ~= input and i2.UserInputType ~= Enum.UserInputType.MouseButton1 then
+                return
+            end
+            local sedangSeret = hantu ~= nil
+            local pos = Vector2.new(i2.Position.X, i2.Position.Y)
+            bersih()
+            if not sedangSeret then
+                return
+            end
+            terakhirSeret = os.clock()
+            local tujuan
+            for _, b in ipairs(hotbar:GetChildren()) do
+                local n = b:GetAttribute("Slot")
+                if n and dalamKotak(b, pos) then
+                    tujuan = n
+                    break
+                end
+            end
+            if sumber.tipe == "inv" then
+                if tujuan then
+                    taruhDiSlot(sumber.nama, tujuan)
+                end
+            else
+                if tujuan and tujuan ~= sumber.i then
+                    slot[sumber.i], slot[tujuan] = slot[tujuan], slot[sumber.i]
+                    gambarTas()
+                elseif not tujuan and dalamKotak(inventaris, pos) then
+                    kembaliKeInventaris(sumber.i)
+                end
+            end
+        end)
+    end)
+end
+
 gambarTas = function()
     if not player.Character then
         return
@@ -400,7 +518,7 @@ gambarTas = function()
         end
     end
     
-    local tanda = tostring(tasTerbuka) .. cari.Text
+    local tanda = tostring(tasTerbuka) .. cari.Text .. tostring(pilihan.nama)
     for i = 1, JUMLAH_SLOT do
         tanda = tanda .. "|" .. tostring(slot[i])
     end
@@ -423,10 +541,21 @@ gambarTas = function()
                 nomorKecil(b, i)
             end
             local namaAlat = alat and alat.Name
+            b:SetAttribute("Slot", i)
             if namaAlat then
                 lencanaJumlah(b, jumlah[namaAlat])
+                if tasTerbuka then
+                    seretan(b, { tipe = "slot", i = i, nama = namaAlat })
+                end
             end
             b.Activated:Connect(function()
+                if baruSeret() then
+                    return
+                end
+                if pilihan.nama and tasTerbuka then
+                    taruhDiSlot(pilihan.nama, i)
+                    return
+                end
                 local hum = humanoid()
                 -- ambil alat TERBARU menurut nama (server bisa mengganti objek alat, mis. Joran dirakit ulang),
                 -- jangan memakai referensi lama yang sudah terhapus
@@ -456,20 +585,31 @@ gambarTas = function()
         if not diHotbar(nama) and (kata == "" or string.find(string.lower(nama), kata, 1, true)) then
             local kotak = kotakBarang(kisi, nama, ABU)
             lencanaJumlah(kotak, jumlah[nama])
+            seretan(kotak, { tipe = "inv", nama = nama })
+            if pilihan.nama == nama then
+                local g = Instance.new("UIStroke")
+                g.Color = JINGGA
+                g.Thickness = 3
+                g.Parent = kotak
+            end
             kotak.Activated:Connect(function()
-                local tujuan = JUMLAH_SLOT
+                if baruSeret() then
+                    return
+                end
+                local kosong
                 for i = 1, JUMLAH_SLOT do
                     if not slot[i] then
-                        tujuan = i
+                        kosong = i
                         break
                     end
                 end
-                if slot[tujuan] then
-                    disimpan[slot[tujuan]] = true
+                if kosong then
+                    taruhDiSlot(nama, kosong)
+                else
+                    -- bar penuh: pilih barang ini, lalu ketuk kotak bar atau tekan 1-5 untuk menukar
+                    pilihan.nama = (pilihan.nama == nama) and nil or nama
+                    gambarTas()
                 end
-                slot[tujuan] = nama
-                disimpan[nama] = nil
-                gambarTas()
             end)
         end
     end
@@ -1066,6 +1206,10 @@ btnRekamAman.Activated:Connect(function() aturModeFoto("safe") end)
             local function pakaiSlot(i)
                 local hum = humanoid()
                 if not hum or hum.Health <= 0 then
+                    return
+                end
+                if tasTerbuka and pilihan.nama then
+                    taruhDiSlot(pilihan.nama, i)
                     return
                 end
                 local peta = semuaBarang()

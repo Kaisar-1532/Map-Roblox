@@ -1179,16 +1179,20 @@ aman("dermaga", function()
     pagar(7, -70.2, PAGAR_X, -70.2)
     
     -- ---------- paviliun beratap pelana, TINGGI ----------
-    local zc = -79.5            -- tengah paviliun
+    -- Atap kini MENUTUPI SELURUH lantai ujung dan menjorok keluar (supaya pemain yang duduk/memancing tidak kehujanan).
+    local OVERHANG = 4          -- atap melebihi tepi lantai (stud)
+    local zc = (Z_UJUNG + Z_UJUNG2) / 2   -- tengah lantai ujung
     local TIANG_T = TINGGI_PAVILIUN
-    local px, pzA, pzB = 10, -73.5, -85.5
+    local pxMax = SETENGAH - 1.5
+    local pxList = {-pxMax, -8.75, 8.75, pxMax}
+    local pzA, pzB = Z_UJUNG - 2.4, Z_UJUNG2 + 1.5
     local y0 = AT + TIANG_T + 0.3   -- ketinggian bibir atap
-    local h = 11                -- setengah kedalaman atap (mendatar)
-    local naik = 6.5            -- tinggi puncak atap dari bibir
-    local PANJANG = 28          -- panjang atap searah X
+    local h = (Z_UJUNG - Z_UJUNG2) / 2 + OVERHANG   -- setengah kedalaman atap (mendatar)
+    local naik = h * 0.45       -- tinggi puncak atap dari bibir
+    local PANJANG = 2 * SETENGAH + 2 * OVERHANG     -- panjang atap searah X
     local sudutAtap = math.atan2(naik, h)
     
-    for _, sx in ipairs({-px, px}) do
+    for _, sx in ipairs(pxList) do
         for _, sz in ipairs({pzA, pzB}) do
             silV(Vector3.new(sx, AT + 0.35, sz), 0.7, 2.2, batuTua, Enum.Material.Slate)  -- alas batu
             buat(Vector3.new(1.1, TIANG_T, 1.1), CFrame.new(sx, AT + TIANG_T / 2, sz), kayuGelap, Enum.Material.Wood)
@@ -1199,14 +1203,14 @@ aman("dermaga", function()
     -- balok keliling atas & penguat tengah
     for _, yb in ipairs({AT + TIANG_T - 0.7, AT + TIANG_T - 3.4}) do
         for _, sz in ipairs({pzA, pzB}) do
-            buat(Vector3.new(px * 2 + 1.2, 0.8, 0.8), CFrame.new(0, yb, sz), kayuTua, Enum.Material.Wood)
+            buat(Vector3.new(pxMax * 2 + 1.2, 0.8, 0.8), CFrame.new(0, yb, sz), kayuTua, Enum.Material.Wood)
         end
-        for _, sx in ipairs({-px, px}) do
+        for _, sx in ipairs({-pxMax, pxMax}) do
             buat(Vector3.new(0.8, 0.8, pzA - pzB + 1.2), CFrame.new(sx, yb, (pzA + pzB) / 2), kayuTua, Enum.Material.Wood)
         end
     end
     -- gording (balok melintang penyangga atap)
-    for _, sx in ipairs({-8, -4, 0, 4, 8}) do
+    for sx = -PANJANG / 2 + 2, PANJANG / 2 - 2, 4 do
         buat(Vector3.new(0.5, 0.5, h * 2 - 0.5), CFrame.new(sx, y0 + naik - 0.5 - 0.2, zc), kayuGelap, Enum.Material.Wood)
     end
     
