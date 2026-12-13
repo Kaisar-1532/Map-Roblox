@@ -437,8 +437,8 @@ local function buatModel(id, data, editable)
 						return
 					end
 					chunkNo += 1
-					local part = buildEditablePart(data, getMesh, mat, mi, chunk, chunkNo, yieldIfSlow)
-					part.Parent = model
+					local desc = buildEditablePart(data, getMesh, mat, mi, chunk, chunkNo, yieldIfSlow)
+					table.insert(descs, desc) -- Builder.create membuat MeshPart segar dari tiap desc (MeshPart tidak bisa di-Clone)
 					jumlah += 1
 					chunk, chunkTris = {}, 0
 				end
