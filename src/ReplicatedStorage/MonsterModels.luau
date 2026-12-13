@@ -277,7 +277,15 @@ end
 
 -- Mengembalikan model baru (aman diubah pemanggil), atau nil kalau id bukan ikan Monsters.
 function M.spawn(id: string): Model?
-	return dariAssets(id) or dariGLB(id) or sederhana(id)
+	local model = dariAssets(id) or dariGLB(id) or sederhana(id)
+	if model then
+		-- arah kepala (+X) dan atas (+Y) dunia, ditulis dalam ruang pivot model. Pivot bisa berputar (mis. IMPOR_YAW),
+		-- jadi skrip animasi memakai atribut ini, bukan menebak dari ukuran.
+		local pv = model:GetPivot()
+		model:SetAttribute("HeadLocal", pv:VectorToObjectSpace(Vector3.xAxis))
+		model:SetAttribute("UpLocal", pv:VectorToObjectSpace(Vector3.yAxis))
+	end
+	return model
 end
 
 return M

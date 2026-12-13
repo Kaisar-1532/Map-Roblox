@@ -231,10 +231,11 @@ local function buatTool(e)
 		-- Ukuran pegang mengikuti BERAT: panjang ~ berat^0.36 (1000 lb ≈ 27 stud). Jenis ikan hanya memberi batas bawah.
 		local dariBerat = math.clamp(2.2 * math.max(e.w, 0.1) ^ 0.36, 1.5, 40)
 		local dariJenis = 0
-		if e.r == "Monsters" then
+		if pack then
+			-- tier menentukan skala: Monsters sangat sangat besar (55-100), Secret sangat besar (24-50), Mythic besar (14-30)
+			dariJenis = pack.hold * (0.9 + 0.2 * frac)
+		elseif e.r == "Monsters" then
 			dariJenis = 14 + frac * 6
-		elseif pack then
-			dariJenis = pack.hold * (0.85 + 0.3 * frac)
 		elseif target then
 			dariJenis = target
 		end

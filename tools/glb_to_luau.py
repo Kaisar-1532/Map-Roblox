@@ -546,7 +546,7 @@ def write_catalog(entries, out_path):
         wmin = TIER_MIN_WEIGHT[r["tier"]] * (1 + 0.5 * frac)   # Monsters >=1000 lb, Secret >=800 lb, Mythic >=300 lb
         wmax = wmin * 3
         chance = TIER_CHANCE_TOTAL[r["tier"]] * (L ** -0.7) / inv[r["tier"]]
-        hold = max(2.5, min(12.0, 1.6 * L ** 0.62))
+        hold = {"Monsters": min(max(L * 1.0, 55.0), 100.0), "Secret": min(max(L * 1.6, 24.0), 50.0), "Mythic": min(max(L * 2.2, 14.0), 30.0)}[r["tier"]]  # panjang pegang/di kail (stud)
         lines.append(
             '\t{ id = "%s", label = "%s", rarity = "%s", length = %.1f, min = %.2f, max = %.2f, chance = %.4f, hold = %.1f,'
             ' size = { %.2f, %.2f, %.2f }, body = { %d, %d, %d }, glow = { %d, %d, %d } },'

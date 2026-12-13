@@ -97,10 +97,19 @@ local function measureFish(tool: Tool)
 		{ v = Vector3.new(0, 0, 1), n = ext.Z },
 	}
 	table.sort(axes, function(a, b) return a.n > b.n end)
+	local lengthAxis, upAxis = axes[1].v, axes[2].v
+	local panjang, tinggi = axes[1].n, axes[2].n
+	-- arah kepala & atas yang sebenarnya (ditulis MonsterModels.spawn); tanpa ini ikan lebar seperti paus tertidur miring
+	local hd, up2 = model:GetAttribute("HeadLocal"), model:GetAttribute("UpLocal")
+	if typeof(hd) == "Vector3" and typeof(up2) == "Vector3" then
+		lengthAxis, upAxis = hd.Unit, up2.Unit
+		panjang = math.abs(ext.X * lengthAxis.X) + math.abs(ext.Y * lengthAxis.Y) + math.abs(ext.Z * lengthAxis.Z)
+		tinggi = math.abs(ext.X * upAxis.X) + math.abs(ext.Y * upAxis.Y) + math.abs(ext.Z * upAxis.Z)
+	end
 	local info = {
 		model = model, root = root, handle = handle, motor = motor,
-		panjang = axes[1].n, tinggi = axes[2].n,
-		lengthAxis = axes[1].v, upAxis = axes[2].v,
+		panjang = panjang, tinggi = tinggi,
+		lengthAxis = lengthAxis, upAxis = upAxis,
 		centerOffset = center,
 		pivotOffset = root.CFrame:ToObjectSpace(pivot),
 	}
