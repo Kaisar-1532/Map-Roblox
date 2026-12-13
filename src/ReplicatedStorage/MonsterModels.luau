@@ -56,13 +56,26 @@ local function meshValid(part)
 	return id:match("^rbxassetid://%d") ~= nil or id:match("^https?://") ~= nil or id:match("^rbxasset://") ~= nil
 end
 
+-- Hasil impor GLB paket LihFolk diberi nama file-nya; dua ikan paket diganti id-nya agar tidak bentrok dengan ikan LX.
+local NAMA_IMPOR = { LionfishPack = "Lionfish", GoldenArowanaPack = "GoldenArowana" }
+
+-- Arah kepala hasil impor: GLB paket menghadap +Z, sedangkan kode tampil/pegang memakai kepala di +X.
+-- Kalau ikan impor terlihat menghadap mundur saat dipegang, ubah 90 menjadi -90.
+local IMPOR_YAW = 90
+
 local function cariSumber(id)
 	local nama = "Fish_" .. id
+	local asli = NAMA_IMPOR[id] or id
 	local assets = RS:FindFirstChild("FishAssets")
-	local src = assets and (assets:FindFirstChild(nama, true) or assets:FindFirstChild(id, true))
+	local src
+	if assets then
+		-- cari di anak langsung dulu (nama mesh di dalam model bisa sama dengan nama ikannya)
+		src = assets:FindFirstChild(nama) or assets:FindFirstChild(id) or assets:FindFirstChild(asli)
+			or assets:FindFirstChild(nama, true) or assets:FindFirstChild(id, true) or assets:FindFirstChild(asli, true)
+	end
 	if not src and RunService:IsServer() then
 		local SS = game:GetService("ServerStorage")
-		src = SS:FindFirstChild(nama, true)
+		src = SS:FindFirstChild(nama, true) or SS:FindFirstChild(asli, true)
 	end
 	return src
 end
@@ -99,6 +112,9 @@ local function dariAssets(id)
 		return nil -- mesh belum valid (rbxtemp); dilanjutkan ke rekonstruksi dari data GLB
 	end
 	siapkan(model)
+	-- putar sekeliling pusatnya: kepala (+Z di GLB) -> +X
+	local pusat = model:GetBoundingBox().Position
+	model:PivotTo(CFrame.new(pusat) * CFrame.Angles(0, math.rad(IMPOR_YAW), 0) * CFrame.new(-pusat) * model:GetPivot())
 	local _, ukuran = model:GetBoundingBox()
 	local panjang = math.max(ukuran.X, ukuran.Y, ukuran.Z)
 	if panjang > 0 then

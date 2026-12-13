@@ -20,7 +20,7 @@ local Builder = {}
 
 Builder.Config = {
 	-- false = jangan pernah pakai EditableMesh (selalu rakitan Part).
-	UseEditableMesh = true,
+	UseEditableMesh = false, -- true = coba EditableMesh (dibatasi memori Roblox, tidak stabil untuk 34 ikan). Pakai FishAssets hasil impor.
 	-- Ikan yang dipegang dibuat di SERVER lalu direplikasi. MeshPart dari EditableMesh buatan server TIDAK sampai ke
 	-- klien (tampil sebagai kotak kotak-kotak magenta/cyan), jadi server memakai rakitan Part (pasti ter-replikasi) dan
 	-- LocalScript_fishMeshUpgrade di tiap klien menempelkan mesh asli GLB di atasnya. Jangan diubah ke true.
