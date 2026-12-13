@@ -77,7 +77,7 @@ def unggah(path, game_id, key, creator):
         "assetType": "Model", "displayName": "LihFolk_" + game_id[:40],
         "description": "LihFolk Fish Pack - " + game_id, "creationContext": {"creator": creator}})
     ctype, body = multipart(req, nama, open(path, "rb").read())
-    st, js = http("POST", BASE, {"x-api-key": key, "Content-Type": ctype}, body)
+    st, js = http("POST", BASE + "/assets", {"x-api-key": key, "Content-Type": ctype}, body)
     if st != 200 or "path" not in js:
         return None, "unggah gagal (HTTP %s): %s" % (st, str(js)[:300])
     op = js["path"]                       # "operations/<id>"
