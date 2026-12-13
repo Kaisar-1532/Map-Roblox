@@ -80,9 +80,64 @@ local function cariSumber(id)
 	return src
 end
 
+-- Model yang diunggah ke Roblox (tools/upload_fish_pack.py -> FishAssetIds). Server memuatnya lewat InsertService
+-- sekali lalu menaruhnya di ReplicatedStorage/FishAssets/Fish_<id>, sehingga klien ikut menerimanya lewat replikasi.
+local IDS = {}
+do
+	local m = RS:FindFirstChild("FishAssetIds")
+	if m then
+		local ok, t = pcall(require, m)
+		if ok and type(t) == "table" then IDS = t end
+	end
+end
+
+local sedangMuat = {}
+local function muatDariCloud(id)
+	local assetId = IDS[id]
+	if not assetId or not RunService:IsServer() then return nil end
+	local assets = RS:FindFirstChild("FishAssets")
+	if not assets then
+		assets = Instance.new("Folder")
+		assets.Name = "FishAssets"
+		assets.Parent = RS
+	end
+	local ada = assets:FindFirstChild("Fish_" .. id)
+	if ada then return ada end
+	if sedangMuat[id] then
+		while sedangMuat[id] do task.wait() end
+		return assets:FindFirstChild("Fish_" .. id)
+	end
+	sedangMuat[id] = true
+	local ok, hasil = pcall(function() return game:GetService("InsertService"):LoadAsset(assetId) end)
+	sedangMuat[id] = nil
+	if not ok or not hasil then
+		lapor(id, "gagal memuat asset " .. tostring(assetId) .. ": " .. tostring(hasil) .. " (cek kepemilikan/moderasi asset)")
+		return nil
+	end
+	local isi = hasil:GetChildren()
+	local model = hasil
+	if #isi == 1 and isi[1]:IsA("Model") then
+		model = isi[1]
+		model.Parent = nil
+		hasil:Destroy()
+	end
+	model.Name = "Fish_" .. id
+	model.Parent = assets
+	return model
+end
+
 -- Model GLB hasil impor, diskalakan ke panjang yang wajar. nil kalau tidak ada atau mesh-nya belum valid.
 local function dariAssets(id)
 	local src = cariSumber(id)
+	if src and src:IsA("Model") then
+		-- impor lokal (rbxtemp) tidak valid; coba versi yang diunggah
+		local adaValid = false
+		for _, d in src:GetDescendants() do
+			if d:IsA("MeshPart") and meshValid(d) then adaValid = true break end
+		end
+		if not adaValid then src = nil end
+	end
+	if not src then src = muatDariCloud(id) end
 	if not src then
 		return nil
 	end
@@ -208,6 +263,16 @@ local function sederhana(id)
 	bagian(model, "EyeR", Vector3.new(W * 0.14, W * 0.14, W * 0.14), Vector3.new(L * 0.33, H * 0.1, -W * 0.3), cahaya, true)
 	model.PrimaryPart = b
 	return model
+end
+
+-- Muat semua model unggahan di latar belakang saat server mulai, supaya tangkapan pertama tidak menunggu.
+if RunService:IsServer() and next(IDS) then
+	task.spawn(function()
+		for id in pairs(IDS) do
+			pcall(muatDariCloud, id)
+			task.wait(0.3)
+		end
+	end)
 end
 
 -- Mengembalikan model baru (aman diubah pemanggil), atau nil kalau id bukan ikan Monsters.
