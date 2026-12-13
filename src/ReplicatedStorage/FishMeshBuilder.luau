@@ -20,7 +20,7 @@ local Builder = {}
 
 Builder.Config = {
 	-- false = jangan pernah pakai EditableMesh (selalu rakitan Part).
-	UseEditableMesh = false, -- true = coba EditableMesh (dibatasi memori Roblox, tidak stabil untuk 34 ikan). Pakai FishAssets hasil impor.
+	UseEditableMesh = true, -- dipakai hanya kalau diminta (LocalScript_fishMeshUpgrade); maks 5 ikan di memori
 	-- Ikan yang dipegang dibuat di SERVER lalu direplikasi. MeshPart dari EditableMesh buatan server TIDAK sampai ke
 	-- klien (tampil sebagai kotak kotak-kotak magenta/cyan), jadi server memakai rakitan Part (pasti ter-replikasi) dan
 	-- LocalScript_fishMeshUpgrade di tiap klien menempelkan mesh asli GLB di atasnya. Jangan diubah ke true.
@@ -460,24 +460,56 @@ local function buatModel(id, data, editable)
 	return model, jumlah, descs
 end
 
--- Internal: template yang di-cache. Mode "editable": hanya Root + data EditableMesh (descs). Jangan dipakai langsung.
-function Builder.getTemplate(id)
-	local t = templates[id]
-	if t then
-		return t.model, t.mode
+-- Template di-cache per (id, mode). Mode "editable" memakan memori EditableMesh yang dibatasi Roblox, jadi hanya
+-- MAKS_EDITABLE ikan terakhir yang disimpan (yang lama dibuang). Mode "part" (rakitan Part) murah dan tanpa batas.
+local MAKS_EDITABLE = 5
+local editableOrder = {}
+
+local function buangEditableLama()
+	while #editableOrder > MAKS_EDITABLE do
+		local dibuang
+		for i, key in ipairs(editableOrder) do
+			local t = templates[key]
+			if not t or (t.busy or 0) == 0 then
+				dibuang = i
+				break
+			end
+		end
+		if not dibuang then
+			return -- semua sedang dipakai; coba lagi nanti
+		end
+		local key = table.remove(editableOrder, dibuang)
+		local t = templates[key]
+		templates[key] = nil
+		if t then
+			if t.model then pcall(function() t.model:Destroy() end) end
+			for _, desc in t.descs or {} do
+				pcall(function() desc.em:Destroy() end)
+			end
+		end
 	end
-	if building[id] then
-		while building[id] do
+end
+
+-- Internal: template yang di-cache. Mode "editable": hanya Root + data EditableMesh (descs). Jangan dipakai langsung.
+function Builder.getTemplate(id, wantEditable)
+	local editable = wantEditable == true and modeEditableBoleh()
+	local key = id .. (if editable then "#e" else "#p")
+	local t = templates[key]
+	if t then
+		return t.model, t.mode, key
+	end
+	if building[key] then
+		while building[key] do
 			task.wait()
 		end
-		t = templates[id]
+		t = templates[key]
 		if t then
-			return t.model, t.mode
+			return t.model, t.mode, key
 		end
 		return nil, "pembuatan model gagal"
 	end
 
-	building[id] = true
+	building[key] = true
 	local hasil, alasan
 	local okAll, errAll = pcall(function()
 		local data, err = muatData(id)
@@ -486,7 +518,7 @@ function Builder.getTemplate(id)
 			return
 		end
 		local model, mode, jumlah, descs
-		if modeEditableBoleh() then
+		if editable then
 			local ok, res, n, ds = pcall(buatModel, id, data, true)
 			if ok then
 				model, mode, jumlah, descs = res, "editable", n, ds
@@ -498,8 +530,13 @@ function Builder.getTemplate(id)
 		if not model then
 			model, jumlah = buatModel(id, data, false)
 			mode = "part"
+			key = id .. "#p"
 		end
-		templates[id] = { model = model, mode = mode, descs = descs }
+		templates[key] = { model = model, mode = mode, descs = descs, busy = 0 }
+		if mode == "editable" then
+			table.insert(editableOrder, key)
+			buangEditableLama()
+		end
 		hasil = model
 		if Builder.Config.Log then
 			print(string.format("[FishMeshBuilder] Fish_%s siap: %s, %d bagian (%s).", id,
@@ -507,34 +544,45 @@ function Builder.getTemplate(id)
 				if RunService:IsServer() then "server" else "klien"))
 		end
 	end)
-	building[id] = nil
+	building[id .. "#e"] = nil
+	building[id .. "#p"] = nil
 	if not okAll then
 		return nil, tostring(errAll)
 	end
 	if not hasil then
 		return nil, alasan or "tidak diketahui"
 	end
-	return hasil, templates[id].mode
+	return hasil, templates[key].mode, key
 end
 
 -- Model baru siap pakai (milik pemanggil) atau (nil, alasan). Kedua nilai balik: Model, mode ("editable" | "part").
--- Bisa yield (membuat MeshPart butuh waktu), jadi panggil dari thread biasa.
-function Builder.create(id)
-	local template, mode = Builder.getTemplate(id)
+-- wantEditable=true minta mesh asli GLB (EditableMesh, hanya sisi klien); selain itu rakitan Part. Bisa yield.
+function Builder.create(id, wantEditable)
+	local template, mode, key = Builder.getTemplate(id, wantEditable)
 	if not template then
 		return nil, mode
 	end
-	local t = templates[id]
+	local t = templates[key]
+	if not t then
+		return nil, "template dibuang"
+	end
+	t.busy = (t.busy or 0) + 1
 	local copy = template:Clone()
+	local gagal
 	if t.descs then
 		for _, desc in t.descs do
 			local ok, part = pcall(makePart, desc)
 			if not ok or not part then
-				copy:Destroy()
-				return nil, "CreateMeshPartAsync gagal: " .. tostring(part)
+				gagal = "CreateMeshPartAsync gagal: " .. tostring(part)
+				break
 			end
 			part.Parent = copy
 		end
+	end
+	t.busy -= 1
+	if gagal then
+		copy:Destroy()
+		return nil, gagal
 	end
 	return copy, t.mode
 end

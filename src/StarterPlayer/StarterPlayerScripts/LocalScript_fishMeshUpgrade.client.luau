@@ -20,7 +20,7 @@ local function upgrade(model)
 	local id = model:GetAttribute("FishMeshId")
 	local root = model:WaitForChild("Root", 10)
 	if not id or not root or not root:IsA("BasePart") then return end
-	local detail, mode = Builder.create(id)
+	local detail, mode = Builder.create(id, true)
 	if not detail then
 		warn("[fishMeshUpgrade] " .. tostring(id) .. ": Builder.create gagal: " .. tostring(mode) .. " (rakitan Part tetap dipakai)")
 		return
