@@ -21,8 +21,12 @@ local function upgrade(model)
 	local root = model:WaitForChild("Root", 10)
 	if not id or not root or not root:IsA("BasePart") then return end
 	local detail, mode = Builder.create(id)
-	if not detail then return end
+	if not detail then
+		warn("[fishMeshUpgrade] " .. tostring(id) .. ": Builder.create gagal: " .. tostring(mode) .. " (rakitan Part tetap dipakai)")
+		return
+	end
 	if mode ~= "editable" or not model:IsDescendantOf(game) then
+		print("[fishMeshUpgrade] " .. tostring(id) .. ": mode=" .. tostring(mode) .. " -> rakitan Part dari server dipakai")
 		detail:Destroy()
 		return
 	end
@@ -44,14 +48,25 @@ local function upgrade(model)
 		end
 	end
 	detail:Destroy()
-	-- Buang rakitan Part di sisi klien ini (hanya lokal; server tidak terpengaruh). Sebelumnya memakai
-	-- LocalTransparencyModifier, tetapi nilainya bisa ditimpa engine sehingga kotak-kotak muncul lagi.
-	for _, d in model:GetChildren() do
-		if d:IsA("BasePart") and d ~= root then
-			d:Destroy()
-		end
+	local jumlah = #folder:GetChildren()
+	if jumlah == 0 then
+		warn("[fishMeshUpgrade] " .. tostring(id) .. ": tidak ada MeshPart yang jadi; rakitan Part tetap dipakai")
+		return
 	end
 	folder.Parent = model
+	print(string.format("[fishMeshUpgrade] %s: %d MeshPart terpasang (root %.2f stud)", tostring(id), jumlah, root.Size.X))
+	-- Rakitan Part dibuang hanya kalau MeshPart asli bertahan 1 detik di ikan ini (kalau hilang, Part cadangan tetap tampil).
+	local cadangan = {}
+	for _, d in model:GetChildren() do
+		if d:IsA("BasePart") and d ~= root then table.insert(cadangan, d) end
+	end
+	task.delay(1, function()
+		if not folder.Parent then
+			warn("[fishMeshUpgrade] " .. tostring(id) .. ": MeshPart asli hilang; rakitan Part dipertahankan")
+			return
+		end
+		for _, d in cadangan do d:Destroy() end
+	end)
 end
 
 local function pantau(model)
