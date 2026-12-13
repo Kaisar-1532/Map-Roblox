@@ -23,7 +23,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GLB_DIR = os.path.join(ROOT, "assets", "FishGLB")
+GLB_DIR = os.path.join(ROOT, "assets", "FishPack")
 OUT_DIR = os.path.join(ROOT, "src", "ReplicatedStorage", "FishMeshData")
 
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
@@ -84,6 +84,11 @@ def node_matrix(n):
     return T @ R @ S
 
 
+# Paket LihFolk: kepala menghadap +Z. Repo ini memakai kepala di +X -> putar (x,y,z) -> (z,y,-x).
+PRE = np.eye(4)
+PRE[:3, :3] = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], dtype=np.float64)
+
+
 def collect_instances(js):
     inst = []
 
@@ -91,8 +96,10 @@ def collect_instances(js):
         n = js["nodes"][ni]
         M = parent @ node_matrix(n)
         if "mesh" in n:
+            # glTF: transform node yang ber-skin diabaikan; pose bind (matriks sendi x IBM = identitas) -> posisi mentah
+            Mi = np.eye(4) if "skin" in n else M
             for pi, pr in enumerate(js["meshes"][n["mesh"]]["primitives"]):
-                inst.append(dict(name=n.get("name", "?"), key=(n["mesh"], pi), M=M, mat=pr.get("material")))
+                inst.append(dict(name=n.get("name", "?"), key=(n["mesh"], pi), M=PRE @ Mi, mat=pr.get("material")))
         for c in n.get("children", []):
             walk(c, M)
 
@@ -130,6 +137,8 @@ def material_info(js, mi):
     neon = max(em) * strength > 0.05
     col = em if neon else bc[:3]          # bahan menyala: pakai warna emisif (Material Neon)
     tex = pb.get("baseColorTexture")
+    if tex is None and neon and m.get("emissiveTexture") is not None:
+        tex = m["emissiveTexture"]            # bahan menyala bertekstur: warna diambil dari tekstur emisif
     return dict(
         c=[int(round(lin2srgb(x) * 255)) for x in col],
         neon=bool(neon),
@@ -324,32 +333,51 @@ def build(path):
         if t is not None:
             mesh_tex[it["key"]] = t
             if t not in images:
-                im = load_image(js, bn, t).resize((TEX_SAMPLE, TEX_SAMPLE), Image.LANCZOS)
+                im = load_image(js, bn, t)
+                if max(im.size) > 512:                       # tekstur besar diperkecil; palet kecil dipakai apa adanya
+                    im = im.resize((TEX_SAMPLE, TEX_SAMPLE), Image.LANCZOS)
                 images[t] = np.asarray(im).astype(np.float64)
 
-    meshes, mesh_id, tint = [], {}, {}
+    # warna vertex dari tekstur; satu warna dasar (A) per tekstur supaya semua mesh yang berbagi bahan konsisten
+    meshes, mesh_id = [], {}
     vcols = {}
+    tex_nearest = {}
+    for m in js.get("textures", []):
+        smp = js.get("samplers", [{}])[m["sampler"]] if "sampler" in m and js.get("samplers") else {}
+        tex_nearest[m["source"]] = smp.get("magFilter") == 9728
     for key, (P, N, UV, I) in cache.items():
         if key in mesh_tex and UV is not None:
             img = images[mesh_tex[key]]
             h, w = img.shape[:2]
             u = np.clip(UV[:, 0], 0, 1) * (w - 1)
             v = np.clip(UV[:, 1], 0, 1) * (h - 1)
-            x0, y0 = np.floor(u).astype(int), np.floor(v).astype(int)
-            x1, y1 = np.minimum(x0 + 1, w - 1), np.minimum(y0 + 1, h - 1)
-            fx, fy = (u - x0)[:, None], (v - y0)[:, None]
-            col = (img[y0, x0] * (1 - fx) * (1 - fy) + img[y0, x1] * fx * (1 - fy) +
-                   img[y1, x0] * (1 - fx) * fy + img[y1, x1] * fx * fy)
-            A = np.percentile(col, 92, axis=0)       # warna dasar Part; vertex = tekstur / A (<=1)
-            A = np.maximum(A, 8.0)
-            vc = np.clip(col / A * 255.0, 0, 255)
-            vcols[key] = (col, A)
+            if tex_nearest.get(mesh_tex[key], False):
+                # sampler NEAREST (tekstur palet): ambil piksel terdekat, sama seperti yang dilihat di Studio
+                uu = np.clip(UV[:, 0], 0, 1) * w
+                vv = np.clip(UV[:, 1], 0, 1) * h
+                vcols[key] = img[np.minimum(vv.astype(int), h - 1), np.minimum(uu.astype(int), w - 1)]
+            else:
+                x0, y0 = np.floor(u).astype(int), np.floor(v).astype(int)
+                x1, y1 = np.minimum(x0 + 1, w - 1), np.minimum(y0 + 1, h - 1)
+                fx, fy = (u - x0)[:, None], (v - y0)[:, None]
+                vcols[key] = (img[y0, x0] * (1 - fx) * (1 - fy) + img[y0, x1] * fx * (1 - fy) +
+                              img[y1, x0] * (1 - fx) * fy + img[y1, x1] * fx * fy)
+    tex_cols = {}
+    for key, col in vcols.items():
+        tex_cols.setdefault(mesh_tex[key], []).append(col)
+    # warna dasar = nilai maks per kanal (jangan persentil: warna terang minoritas seperti putih akan terpotong)
+    tex_A = {t: np.maximum(np.concatenate(c).max(axis=0), 8.0) for t, c in tex_cols.items()}
+    tint = {}
+    for key, (P, N, UV, I) in cache.items():
+        if key in vcols:
+            A = tex_A[mesh_tex[key]]
+            vc = np.clip(vcols[key] / A * 255.0, 0, 255)
+            vcols[key] = (vcols[key], A)
             meshes.append(encode_mesh(P, N, UV, I, vc))
             tint[len(meshes)] = [int(round(x)) for x in A]
         else:
             meshes.append(encode_mesh(P, N, UV, I))
         mesh_id[key] = len(meshes)
-        # lembaran tipis / mesh terbuka? (builder juga membuat sisi belakangnya supaya terlihat dari dua sisi)
         ext = np.sort(P.max(0) - P.min(0))[::-1]
         thin = bool(ext[2] < 0.10 * ext[1] and ext[1] > 0.30 * ext[0])
         meshes[-1]["th"] = bool(len(I) > 0 and (thin or has_open_edges(P, I)))
@@ -373,7 +401,7 @@ def build(path):
         tri_pts = np.concatenate([wp_c, wp_c[I].mean(1)]) if len(I) else wp_c
         extent_x = float(np.ptp(wp_c[:, 0]))
         row_extra = []
-        if key in mesh_tex:
+        if key in vcols:
             col, A = vcols[key]
             if extent_x >= 0.25 * total_len:
                 approx_body += body_slices(wp_c, col)   # badan & rahang besar: irisan elips berwarna
@@ -399,7 +427,17 @@ def build(path):
             mats[k]["vc"] = True
 
     bb = np.concatenate(world_all) - center
+    # warna rata-rata & warna cahaya (hanya untuk ikan cadangan "bola lonjong"); tidak ditulis ke modul data
+    if vcols:
+        allc = np.concatenate([c for c, _ in vcols.values()])
+        sat = (allc.max(1) - allc.min(1)) / (allc.max(1) + 1.0) * allc.max(1)
+        body_rgb = [int(round(x)) for x in allc.mean(0)]
+        glow_rgb = [int(round(x)) for x in allc[sat >= np.percentile(sat, 97)].mean(0)]
+    else:
+        body_rgb = glow_rgb = [120, 120, 120]
     data = dict(
+        _body=body_rgb,
+        _glow=glow_rgb,
         v=1,
         size=[float(x) for x in (bb.max(0) - bb.min(0))],
         maxTris=MAX_PART_TRIS,
@@ -412,30 +450,123 @@ def build(path):
     return data
 
 
+LIMIT_CHARS = 330_000      # batas aman ukuran satu ModuleScript; data lebih besar dipecah ke Fish_<id>_p2, _p3, ...
+
+# id ikan paket yang bentrok dengan ikan LX_Fishing bawaan (Lionfish = Rare, GoldenArowana = Legendary)
+RENAME = {"Lionfish": "LionfishPack", "GoldenArowana": "GoldenArowanaPack"}
+
+
 def write_module(name, data, out_dir):
     os.makedirs(out_dir, exist_ok=True)
+    mod = "Fish_" + name
     header = (
-        "-- DIHASILKAN OTOMATIS oleh tools/glb_to_luau.py dari assets/FishGLB/%s.glb. Jangan diubah manual.\n"
+        "-- DIHASILKAN OTOMATIS oleh tools/glb_to_luau.py dari assets/FishPack/%s.glb. Jangan diubah manual.\n"
         "-- Isi: geometri asli GLB (posisi uint16 terkuantisasi per mesh, normal int8, indeks, warna vertex badan),\n"
         "-- bahan, dan transformasi tiap bagian. Dipakai FishMeshBuilder untuk membuat MeshPart lewat EditableMesh.\n"
-        % name
     )
-    text = header + "return " + luau_value(data) + "\n"
-    path = os.path.join(out_dir, name + ".luau")
-    with open(path, "w", newline="\n") as f:
-        f.write(text)
-    return path, len(text)
+    # pecah daftar mesh bila terlalu besar (urutan indeks tetap: bagian berikutnya ditambahkan di belakang)
+    groups, cur, cur_n = [], [], 0
+    for m in data["meshes"]:
+        n = len(luau_value(m))
+        if cur and cur_n + n > LIMIT_CHARS:
+            groups.append(cur)
+            cur, cur_n = [], 0
+        cur.append(m)
+        cur_n += n
+    groups.append(cur)
+    main = {k: v for k, v in data.items() if not k.startswith("_")}
+    main["meshes"] = groups[0]
+    if len(groups) > 1:
+        main["more"] = ["%s_p%d" % (mod, k + 2) for k in range(len(groups) - 1)]
+    total = 0
+    for k, grp in enumerate(groups):
+        fname = mod if k == 0 else "%s_p%d" % (mod, k + 1)
+        body = main if k == 0 else grp
+        text = (header % name) + "return " + luau_value(body) + "\n"
+        with open(os.path.join(out_dir, fname + ".luau"), "w", newline="\n") as f:
+            f.write(text)
+        total += len(text)
+        if len(text) > 900_000:
+            print("PERINGATAN: %s terlalu besar (%d)" % (fname, len(text)))
+    return os.path.join(out_dir, mod + ".luau"), total, len(groups)
+
+
+# ---------------------------------------------------------------- tier & katalog
+# Tier ditentukan UKURAN ikan (panjang sisi terpanjang model, stud): makin besar makin tinggi.
+TIER_MIN_LENGTH = {"Monsters": 40.0, "Secret": 13.9}      # di bawah 13.9 stud -> Mythic
+TIER_CHANCE_TOTAL = {"Monsters": 0.04, "Secret": 0.35, "Mythic": 1.2}   # jumlah peluang per tier (bobot LX: Common 50 ... Legendary 2.5)
+LABELS = {
+    "AbyssLeviathan": "Abyss Leviathan", "CosmicVoidWhale": "Cosmic Void Whale", "MagmaDunkleosteus": "Magma Dunkleosteus",
+    "Mechalodon": "Mechalodon", "Megalodon": "Megalodon", "WhaleShark": "Titan Whale Shark",
+    "DragonKoi": "Dragon Koi", "GreatWhite": "Great White Shark", "Oarfish": "Giant Oarfish", "CrystalManta": "Crystal Manta",
+    "Hammerhead": "Hammerhead Shark", "AbyssalAngler": "Abyssal Angler", "ThresherShark": "Thresher Shark", "Sawfish": "Sawfish",
+    "ThunderSwordfish": "Thunder Swordfish", "Stingray": "Stingray", "TigerShark": "Tiger Shark", "ElectricEel": "Electric Eel",
+    "GoblinShark": "Goblin Shark", "OceanSunfish": "Ocean Sunfish",
+    "MakoShark": "Mako Shark", "MorayEel": "Moray Eel", "Coelacanth": "Coelacanth", "GoldenArowanaPack": "Imperial Golden Arowana",
+    "Barracuda": "Barracuda", "Viperfish": "Viperfish", "BettaFish": "Betta Fish", "EmberPuffer": "Ember Puffer",
+    "LionfishPack": "Plume Lionfish", "FlyingFish": "Flying Fish", "Seahorse": "Seahorse", "BlueTang": "Blue Tang",
+    "ReefClownfish": "Reef Clownfish", "BloodPiranha": "Blood Piranha",
+}
+
+
+def tier_of(length):
+    for t in ("Monsters", "Secret"):
+        if length >= TIER_MIN_LENGTH[t]:
+            return t
+    return "Mythic"
+
+
+def write_catalog(entries, out_path):
+    """entries: [(id, size[x,y,z], body_rgb, glow_rgb)] -> ReplicatedStorage/FishPack.luau"""
+    rows = []
+    for fid, size, body, glow in entries:
+        L = max(size)
+        rows.append(dict(id=fid, L=L, size=size, tier=tier_of(L), body=body, glow=glow))
+    inv = {}
+    for r in rows:
+        inv.setdefault(r["tier"], 0.0)
+        inv[r["tier"]] += r["L"] ** -0.7
+    lines = [
+        "-- DIHASILKAN OTOMATIS oleh tools/glb_to_luau.py (paket ikan LihFolk, 34 ikan). Jangan diubah manual;",
+        "-- ubah TIER_MIN_LENGTH / TIER_CHANCE_TOTAL / LABELS di tools/glb_to_luau.py lalu jalankan ulang.",
+        "-- Tier mengikuti ukuran ikan: besar = Monsters, sedang = Secret, lebih kecil = Mythic.",
+        "-- length = sisi terpanjang model asli (stud); min/max = berat (lb); chance = bobot peluang LX;",
+        "-- hold = panjang ikan saat dipegang/dipamerkan (stud); size = ukuran asli model (x panjang, y tinggi, z lebar).",
+        "return {",
+    ]
+    for r in sorted(rows, key=lambda r: (-r["L"])):
+        L = r["L"]
+        avg = 0.05 * L ** 2.2
+        chance = TIER_CHANCE_TOTAL[r["tier"]] * (L ** -0.7) / inv[r["tier"]]
+        hold = max(2.5, min(12.0, 1.6 * L ** 0.62))
+        lines.append(
+            '\t{ id = "%s", label = "%s", rarity = "%s", length = %.1f, min = %.2f, max = %.2f, chance = %.4f, hold = %.1f,'
+            ' size = { %.2f, %.2f, %.2f }, body = { %d, %d, %d }, glow = { %d, %d, %d } },'
+            % (r["id"], LABELS[r["id"]], r["tier"], L, avg * 0.5, avg * 1.5, chance, hold,
+               *r["size"], *r["body"], *r["glow"]))
+    lines.append("}")
+    with open(out_path, "w", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+    return rows
 
 
 def main(argv):
     files = argv[1:] or sorted(
         os.path.join(GLB_DIR, f) for f in os.listdir(GLB_DIR) if f.lower().endswith(".glb"))
+    catalog = []
     for p in files:
         name = os.path.splitext(os.path.basename(p))[0]
+        name = RENAME.get(name, name)
         data = build(p)
-        out, size = write_module(name, data, OUT_DIR)
-        print("%-28s %7.1f KB  meshes=%d inst=%d approx=%d" % (
-            name, size / 1024, len(data["meshes"]), len(data["inst"]), len(data["approx"])))
+        out, size, parts = write_module(name, data, OUT_DIR)
+        catalog.append((name, data["size"], data["_body"], data["_glow"]))
+        print("%-28s %7.1f KB x%d  meshes=%d inst=%d approx=%d" % (
+            name, size / 1024, parts, len(data["meshes"]), len(data["inst"]), len(data["approx"])))
+
+    if len(files) > 1:
+        rows = write_catalog(catalog, os.path.join(ROOT, "src", "ReplicatedStorage", "FishPack.luau"))
+        for t in ("Monsters", "Secret", "Mythic"):
+            print(t, [r["id"] for r in rows if r["tier"] == t])
 
 
 if __name__ == "__main__":

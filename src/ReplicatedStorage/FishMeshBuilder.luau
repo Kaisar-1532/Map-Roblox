@@ -357,6 +357,24 @@ local function muatData(id)
 	if not ok then
 		return nil, "gagal memuat data: " .. tostring(data)
 	end
+	-- data besar dipecah ke Fish_<id>_p2, _p3 ... : tambahkan daftar mesh-nya di belakang (sekali saja)
+	if data.more then
+		local more = data.more
+		data.more = nil
+		for _, nama in ipairs(more) do
+			local m2 = folder:FindFirstChild(nama) or folder:WaitForChild(nama, 10)
+			local ok2, extra = false, nil
+			if m2 then
+				ok2, extra = pcall(require, m2)
+			end
+			if not ok2 then
+				return nil, "gagal memuat bagian data " .. nama .. ": " .. tostring(extra)
+			end
+			for _, mesh in ipairs(extra) do
+				table.insert(data.meshes, mesh)
+			end
+		end
+	end
 	return data
 end
 

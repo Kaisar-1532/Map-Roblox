@@ -38,18 +38,27 @@ local HARGA_ROD = {
 }
 local HARGA_IKAN = { Common = 8, Uncommon = 20, Rare = 50, Epic = 120, Legendary = 350, Mythic = 900, Secret = 2500, Monsters = 6000 }
 
--- Tier Monsters: ikan dari Fish Pack. Model 3D diambil dari ReplicatedStorage/FishAssets
--- (lihat README_IMPORT_MONSTERS.txt untuk langkah import GLB di Roblox Studio).
-local MONSTER_FISH = {
-	{ name = "DeepSeaAnglerfish", label = "Abyssal Dread Angler", min = 45, max = 140, rarity = "Monsters", asset = "Fish_DeepSeaAnglerfish" },
-	{ name = "ReefClownfin", label = "Bloodreef Horror", min = 0.4, max = 2.2, rarity = "Monsters", asset = "Fish_ReefClownfin" },
-	{ name = "EmeraldBass", label = "Violet Maw Bass", min = 1.2, max = 6.5, rarity = "Monsters", asset = "Fish_EmeraldBass" },
-	{ name = "RoyalLanternKoi", label = "Dread Lantern Koi", min = 2, max = 9.8, rarity = "Monsters", asset = "Fish_RoyalLanternKoi" },
-	{ name = "ArmoredPuffer", label = "Abyssal Thorn Puffer", min = 3.1, max = 11.4, rarity = "Monsters", asset = "Fish_ArmoredPuffer" },
-	{ name = "CrystalPrismTrout", label = "Void Prism Predator", min = 5.5, max = 19, rarity = "Monsters", asset = "Fish_CrystalPrismTrout" },
-	{ name = "MagmaSawshark", label = "Crimson Ruin Sawshark", min = 28, max = 95, rarity = "Monsters", asset = "Fish_MagmaSawshark" },
-	{ name = "VoidLeviathan", label = "The Void Leviathan", min = 100, max = 280, rarity = "Monsters", asset = "Fish_VoidLeviathan" },
-}
+-- Ikan paket LihFolk (34 ikan): tier mengikuti UKURAN ikan. Terbesar = Monsters, sedang = Secret, lebih kecil = Mythic.
+-- Daftar (id, nama, tier, berat, peluang, ukuran pegang) dihasilkan tools/glb_to_luau.py -> ReplicatedStorage/FishPack.
+-- Model 3D-nya dirakit dari ReplicatedStorage/FishMeshData lewat MonsterModels.spawn (Catalog.spawn di atas).
+local PACK_FISH, PACK_BY_NAME = {}, {}
+do
+	local modul = RS:WaitForChild("FishPack", 10)
+	local ok, daftar = false, nil
+	if modul then ok, daftar = pcall(require, modul) end
+	if ok and type(daftar) == "table" then
+		for _, f in ipairs(daftar) do
+			local def = {
+				name = f.id, label = f.label, min = f.min, max = f.max, rarity = f.rarity,
+				chance = f.chance, hold = f.hold, length = f.length, asset = "Fish_" .. f.id,
+			}
+			table.insert(PACK_FISH, def)
+			PACK_BY_NAME[f.id] = def
+		end
+	else
+		warn("[Toko] ReplicatedStorage/FishPack tidak ditemukan/gagal dimuat: " .. tostring(daftar))
+	end
+end
 
 -- Dua kolam pancing: laut untuk ikan besar, danau untuk ikan kecil.
 -- LX Fishing memilih ikan berdasarkan atribut Pool pada part bertag LX_FishingZone.
@@ -71,7 +80,7 @@ end
 
 if type(Settings.fish) == "table" then
 	for _, fish in ipairs(Settings.fish) do addFishToPool(fish) end
-	for _, monster in ipairs(MONSTER_FISH) do
+	for _, monster in ipairs(PACK_FISH) do
 		local found
 		for _, existing in ipairs(Settings.fish) do
 			if type(existing) == "table" and existing.name == monster.name then found = existing; break end
@@ -79,11 +88,11 @@ if type(Settings.fish) == "table" then
 		if not found then found = {}; table.insert(Settings.fish, found) end
 		found.name = monster.name
 		found.label = monster.label
-		found.rarity = "Monsters"
+		found.rarity = monster.rarity
 		found.min = monster.min
 		found.max = monster.max
-		-- Monsters tetap langka, tetapi peluangnya tidak nol.
-		found.chance = 0.002
+		-- peluang per ikan (jumlah per tier: Mythic 1.2, Secret 0.35, Monsters 0.04); Monsters tetap tidak nol.
+		found.chance = monster.chance
 		found.asset = monster.asset
 		addFishToPool(found)
 	end
@@ -154,9 +163,17 @@ local infoIkan = {}
 for _, f in ipairs(Settings.fish or {}) do
 	if type(f) == "table" and type(f.name) == "string" then infoIkan[f.name] = f end
 end
-for _, monster in ipairs(MONSTER_FISH) do
+-- Ikan Monsters LAMA sudah dihapus dari game (tidak bisa ditangkap lagi, tanpa model). Yang sudah ada di tas pemain
+-- tetap bisa dijual dengan rentang berat lamanya supaya harganya tidak berubah.
+for nama, rentang in pairs({
+	DeepSeaAnglerfish = { 45, 140 }, ReefClownfin = { 0.4, 2.2 }, EmeraldBass = { 1.2, 6.5 }, RoyalLanternKoi = { 2, 9.8 },
+	ArmoredPuffer = { 3.1, 11.4 }, CrystalPrismTrout = { 5.5, 19 }, MagmaSawshark = { 28, 95 }, VoidLeviathan = { 100, 280 },
+}) do
+	infoIkan[nama] = { name = nama, rarity = "Monsters", min = rentang[1], max = rentang[2] }
+end
+for _, monster in ipairs(PACK_FISH) do
 	if not infoIkan[monster.name] then
-		infoIkan[monster.name] = { name = monster.name, label = monster.label, rarity = "Monsters", min = monster.min, max = monster.max }
+		infoIkan[monster.name] = { name = monster.name, label = monster.label, rarity = monster.rarity, min = monster.min, max = monster.max }
 	end
 end
 
@@ -208,10 +225,15 @@ local function buatTool(e)
 		local panjang = math.max(size.X, size.Y, size.Z)
 		local target = FishSize.studs(e.f, e.w, lo, hi)
 		-- Spesies tambahan/mutasi yang tidak ada di tabel tetap memakai proporsi model aslinya.
+		local pack = PACK_BY_NAME[e.f]
+		local frac = math.clamp((e.w - lo) / math.max(hi - lo, 1e-6), 0, 1)
 		if e.r == "Monsters" and panjang > 0 then
-			-- Ukuran khusus Monsters: 8–13 studs, selalu terasa lebih besar dari Secret.
-			local monsterScale = math.clamp(14 + ((e.w - lo) / math.max(hi - lo, 1)) * 6, 14, 20)
+			-- Ukuran khusus Monsters: 14–20 studs, selalu terasa lebih besar dari Secret.
+			local monsterScale = math.clamp(14 + frac * 6, 14, 20)
 			model:ScaleTo(model:GetScale() * monsterScale / panjang)
+		elseif pack and panjang > 0 then
+			-- Secret/Mythic paket LihFolk: ukuran pegang mengikuti ukuran asli ikan, +-15% menurut berat tangkapan.
+			model:ScaleTo(model:GetScale() * pack.hold * (0.85 + 0.3 * frac) / panjang)
 		elseif target and panjang > 0 then
 			model:ScaleTo(model:GetScale() * target / panjang)
 		end
@@ -223,6 +245,10 @@ local function buatTool(e)
 			* CFrame.Angles(0, math.rad(90), 0)
 		model:PivotTo(support * box:ToObjectSpace(model:GetPivot()))
 		local cm = FishSize.centimeters(e.f, e.w, lo, hi)
+		if pack then
+			-- ikan paket: panjang cm dari ukuran modelnya sendiri (1 stud = 28 cm), +-15% menurut berat tangkapan
+			cm = pack.length * 28 * (0.85 + 0.3 * frac)
+		end
 		if cm then
 			tool:SetAttribute("PanjangCm", cm)
 			tool.ToolTip ..= string.format(" · %.0f cm", cm)
@@ -369,14 +395,11 @@ end)
 Fishing.caught:Connect(function(p, catch)
 	local d = data[p]
 	if not d then return end
-	local monsterDef
-	for _, def in ipairs(MONSTER_FISH) do
-		if def.name == catch.fish then monsterDef = def break end
-	end
+	local monsterDef = PACK_BY_NAME[catch.fish]
 	local e = {
 		id = HttpService:GenerateGUID(false),
 		f = catch.fish, l = (monsterDef and monsterDef.label) or catch.label,
-		r = monsterDef and "Monsters" or (catch.rarity or "Common"),
+		r = monsterDef and monsterDef.rarity or (catch.rarity or "Common"),
 		w = tonumber(catch.weight) or 1, m = catch.mutation,
 	}
 	d.tercatat[e.f] = true
@@ -413,13 +436,13 @@ local function ringkas(p)
 			table.insert(katalog, { id = f.name, nama = f.label or f.name, rarity = f.rarity or "Common", tertangkap = d.tercatat[f.name] == true })
 		end
 	end
-	for _, monster in ipairs(MONSTER_FISH) do
+	for _, monster in ipairs(PACK_FISH) do
 		local found = false
 		for _, entry in ipairs(katalog) do
 			if entry.id == monster.name then found = true break end
 		end
 		if not found then
-			table.insert(katalog, { id = monster.name, nama = monster.label, rarity = "Monsters", tertangkap = d.tercatat[monster.name] == true })
+			table.insert(katalog, { id = monster.name, nama = monster.label, rarity = monster.rarity, tertangkap = d.tercatat[monster.name] == true })
 		end
 	end
 	table.sort(katalog, function(a, b) if a.rarity == b.rarity then return a.nama < b.nama end return a.rarity < b.rarity end)

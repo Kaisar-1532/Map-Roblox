@@ -1,4 +1,4 @@
--- Model ikan Monsters (dipakai server, preview Buku Ikan, dan tampilan tarik ikan).
+-- Model ikan paket LihFolk: tier Monsters / Secret / Mythic (dipakai server, preview Buku Ikan, dan tampilan tarik ikan).
 -- Letak file: ReplicatedStorage/MonsterModels (harus di ReplicatedStorage supaya server DAN client bisa memuatnya).
 -- Urutan pemilihan model (spawn):
 --   1. Model GLB di ReplicatedStorage/FishAssets (nama: Fish_<NamaIkan>) KALAU mesh-nya valid (rbxassetid). Mesh
@@ -13,17 +13,23 @@ local RunService = game:GetService("RunService")
 
 local M = {}
 
--- panjang (X), tinggi (Y), lebar (Z) dalam stud; warna badan; warna cahaya
-local DATA = {
-	ArmoredPuffer = { 3.87, 3.52, 3.22, { 38, 8, 0 }, { 242, 70, 10 } },
-	CrystalPrismTrout = { 5.67, 2.95, 0.92, { 46, 48, 66 }, { 206, 49, 242 } },
-	DeepSeaAnglerfish = { 4.14, 3.36, 2.57, { 43, 51, 64 }, { 4, 166, 217 } },
-	EmeraldBass = { 5.73, 3.25, 1.84, { 43, 64, 59 }, { 130, 227, 33 } },
-	MagmaSawshark = { 5.86, 2.98, 1.53, { 46, 48, 56 }, { 246, 74, 12 } },
-	ReefClownfin = { 3.76, 4.32, 1.54, { 143, 56, 54 }, { 246, 42, 60 } },
-	RoyalLanternKoi = { 6.32, 2.67, 1.6, { 145, 5, 5 }, { 246, 133, 4 } },
-	VoidLeviathan = { 6.75, 2.27, 1.89, { 44, 48, 59 }, { 10, 130, 240 } },
-}
+-- Data ikan dari ReplicatedStorage/FishPack (dihasilkan tools/glb_to_luau.py dari paket ikan LihFolk).
+-- DATA[id] = { panjang (X), tinggi (Y), lebar (Z) dalam stud, warna badan, warna cahaya, target = sisi terpanjang tampil }
+-- Dipakai untuk menskalakan model dan untuk ikan cadangan "bola lonjong".
+local DATA = {}
+do
+	local modul = RS:FindFirstChild("FishPack")
+	local ok, daftar = false, nil
+	if modul then ok, daftar = pcall(require, modul) end
+	if ok and type(daftar) == "table" then
+		for _, f in ipairs(daftar) do
+			local k = f.hold / math.max(f.size[1], f.size[2], f.size[3])
+			DATA[f.id] = { f.size[1] * k, f.size[2] * k, f.size[3] * k, f.body, f.glow, target = f.hold }
+		end
+	else
+		warn("[MonsterModels] ReplicatedStorage/FishPack tidak ditemukan: " .. tostring(daftar))
+	end
+end
 
 local function siapkan(model)
 	for _, d in model:GetDescendants() do
@@ -96,7 +102,7 @@ local function dariAssets(id)
 	local _, ukuran = model:GetBoundingBox()
 	local panjang = math.max(ukuran.X, ukuran.Y, ukuran.Z)
 	if panjang > 0 then
-		model:ScaleTo(model:GetScale() * (DATA[id] and DATA[id][1] or 5) / panjang)
+		model:ScaleTo(model:GetScale() * (DATA[id] and DATA[id].target or 5) / panjang)
 	end
 	model.Name = "Fish_" .. id
 	return model
@@ -140,7 +146,7 @@ local function dariGLB(id)
 	local _, ukuran = model:GetBoundingBox()
 	local panjang = math.max(ukuran.X, ukuran.Y, ukuran.Z)
 	if panjang > 0 then
-		model:ScaleTo(model:GetScale() * DATA[id][1] / panjang)
+		model:ScaleTo(model:GetScale() * DATA[id].target / panjang)
 	end
 	model.Name = "Fish_" .. id
 	if info == "part" and RunService:IsServer() then
