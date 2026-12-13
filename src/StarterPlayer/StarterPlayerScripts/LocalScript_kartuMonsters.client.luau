@@ -106,14 +106,21 @@ local function hias(kartu)
 	ag.Parent = aura
 
 	-- banner di atas kartu
-	local banner = teks(kartu, "BannerMonster", "☠  MONSTER TERTANGKAP  ☠", 30,
-		UDim2.new(0.5, 0, 0, -44), UDim2.new(1, 0, 0, 40))
+	local banner = teks(kartu, "BannerMonster", "☠ MONSTER TERTANGKAP ☠", 30,
+		UDim2.new(0.5, 0, 0, -44), UDim2.new(1, -16, 0, 36))
 	banner.AnchorPoint = Vector2.new(0.5, 0)
-	banner.TextScaled = false
+	banner.TextScaled = true   -- selalu muat di lebar kartu, tidak terpotong di layar sempit/PC/tablet
+	local batas = Instance.new("UITextSizeConstraint")
+	batas.MaxTextSize = 30
+	batas.Parent = banner
 	local bg = gradien(banner, MERAH_TERANG, UNGU_TERANG, MERAH_TERANG, 0)
-	local sub = teks(kartu, "SubMonster", "MAKHLUK LEGENDA DASAR LAUT  ·  HANYA SEKALI DALAM SERIBU TANGKAPAN", 13,
-		UDim2.new(0.5, 0, 0, -8), UDim2.new(1, 0, 0, 16))
+	local sub = teks(kartu, "SubMonster", "MAKHLUK LEGENDA DASAR LAUT", 13,
+		UDim2.new(0.5, 0, 0, -8), UDim2.new(1, -16, 0, 16))
 	sub.AnchorPoint = Vector2.new(0.5, 0)
+	sub.TextScaled = true
+	local batas2 = Instance.new("UITextSizeConstraint")
+	batas2.MaxTextSize = 14
+	batas2.Parent = sub
 	sub.TextColor3 = Color3.fromRGB(235, 200, 255)
 	sub.Font = Enum.Font.GothamBold
 
@@ -185,6 +192,18 @@ local function hias(kartu)
 			table.insert(objek, v)
 		end
 	end
+
+	-- kalau banner di atas kartu keluar dari layar (layar pendek), pindahkan ke dalam area kartu
+	task.defer(function()
+		task.wait(0.1)
+		if not kartu.Parent or not gui then return end
+		local sk = kartu.AbsoluteSize.Y / 284
+		if kartu.AbsolutePosition.Y - 52 * sk < 6 then
+			banner.Position = UDim2.new(0.5, 0, 0, 2)
+			sub.Position = UDim2.new(0.5, 0, 0, 38)
+			bingkai[1].Position = UDim2.new(0.5, 0, 0, 0)
+		end
+	end)
 
 	local mulai = os.clock()
 	local akhir

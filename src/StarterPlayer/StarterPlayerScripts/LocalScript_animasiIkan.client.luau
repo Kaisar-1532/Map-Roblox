@@ -8,6 +8,11 @@ _G.__LXAnimasiIkanLoaded = true
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local RS = game:GetService("ReplicatedStorage")
+local okFA, FishAnimator = pcall(function() return require(RS:WaitForChild("FishAnimator", 15)) end)
+if not okFA then FishAnimator = nil end
+-- animasi bawaan paket (Swim dll.) untuk ikan yang dipegang; [Tool] = animator atau false (tidak ber-rig)
+local animator: { [Tool]: any } = setmetatable({}, { __mode = "k" })
 
 local JOINT_NAMES = {
 	"Waist",
@@ -120,11 +125,32 @@ local function measureFish(tool: Tool)
 	return info
 end
 
-local function orientFish(character: Model, st: State)
+local function orientFish(character: Model, st: State, dt: number)
 	local tool = equippedFish(character)
 	if not tool then return end
 	local info = measureFish(tool)
 	if not info then return end
+	local anim = animator[tool]
+	if anim == nil then
+		anim = false
+		if FishAnimator and tool:GetAttribute("Berig") == true then
+			anim = FishAnimator.create(info.model, tostring(tool:GetAttribute("Spesies")))
+				or FishAnimator.create(info.model, info.model.Name:gsub("^Fish_", ""))
+				or false
+		end
+		animator[tool] = anim
+	end
+	local rootCf = CFrame.identity
+	if anim then
+		-- ikan hidup di tangan: berenang terus, sesekali memakai gerak khasnya (menggigit dsb.)
+		if anim.klip == "Swim" and #anim.sign > 0 and math.random() < dt / 7 then
+			anim:main(anim.sign[math.random(1, #anim.sign)], 1, 0.15)
+		elseif anim.klip == "Swim" or anim.klip == nil then
+			anim:main("Swim", 1.6)
+		end
+		anim:step(dt)
+		rootCf = anim:geserAkar()
+	end
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if not root then return end
 
@@ -176,7 +202,7 @@ local function orientFish(character: Model, st: State)
 		img(Vector3.new(1, 0, 0)), img(Vector3.new(0, 1, 0)), img(Vector3.new(0, 0, 1)))
 	-- animasi berenang saat dipegang: ekor mengibas (yaw), badan berguling pelan, naik-turun halus
 	local tt = os.clock()
-	local amp = math.clamp(3 / math.max(info.panjang, 1), 0.25, 1)
+	local amp = (anim and 0.25 or 1) * math.clamp(3 / math.max(info.panjang, 1), 0.25, 1)
 	local goyang = CFrame.Angles(0, math.sin(tt * 5.5) * 0.22 * amp + 0.05, 0)
 		* CFrame.Angles(0, 0, math.sin(tt * 3.1) * 0.07)
 	rot = goyang * rot
@@ -185,6 +211,7 @@ local function orientFish(character: Model, st: State)
 	local desiredPivot = CFrame.new(pivotPos) * rot
 	local desiredRoot = desiredPivot * info.pivotOffset:Inverse()
 	info.motor.C0 = info.handle.CFrame:ToObjectSpace(desiredRoot)
+	info.motor.Transform = rootCf
 end
 
 local function trackCharacter(character: Model)
@@ -303,6 +330,6 @@ RunService.PreSimulation:Connect(function(dt: number)
 			end
 		end
 		applyPose(st, targets, k)
-		orientFish(character, st)
+		orientFish(character, st, dt)
 	end
 end)

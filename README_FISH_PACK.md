@@ -21,3 +21,8 @@ Edit `TIER_MIN_LENGTH`, `TIER_CHANCE_TOTAL`, `LABELS` di `tools/glb_to_luau.py`,
 - Modul data besar dipecah otomatis (`Fish_<id>_p2`, ...) agar tiap ModuleScript < 350 KB.
 - Ikan Monsters lama yang sudah ada di tas pemain tetap bisa dijual (harga lama), tapi tidak bisa ditangkap lagi.
 - Belum diuji di Roblox Studio (tidak ada runtime Luau di sini); verifikasi dilakukan dengan port Python.
+
+## Animasi bawaan paket (v12)
+- `src/ReplicatedStorage/FishKit/` = `FishPlayer` + klip `<Ikan>Anim` dari paket LihFolk (lisensi bebas pakai; kredit "LihFolk" dihargai).
+- `FishAnimator` menggerakkan Motor6D hasil impor GLB. Dipakai untuk ikan yang dipegang dan ikan di kail.
+- Kalau Output menampilkan `[FishAnimator] <ikan>: model tidak punya Motor6D`, aset yang diunggah tidak ber-rig; ikan tetap tampil tetapi pakai gerak cadangan.

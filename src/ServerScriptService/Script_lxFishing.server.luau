@@ -10,6 +10,7 @@ local Fishing = require(LX:WaitForChild("API"))
 local Settings = require(LX:WaitForChild("Settings"))
 local Catalog = require(LX:WaitForChild("Internal"):WaitForChild("Catalog"))
 local FishSize = require(RS:WaitForChild("LXFishSize"))
+local FishAnimator = require(RS:WaitForChild("FishAnimator"))
 
 -- Model ikan Monsters: LX Fishing hanya mencari di LX_Fishing/Fish, jadi Catalog.spawn dilengkapi
 -- dengan MonsterModels (model GLB di FishAssets, atau model sederhana kalau belum diimpor).
@@ -194,6 +195,7 @@ local function buatTool(e)
 	tool.CanBeDropped = false
 	tool.ToolTip = string.format("%s · %.1f lb · %d Koin", e.r, e.w, nilaiIkan(e))
 	tool:SetAttribute("IkanId", e.id)
+	tool:SetAttribute("Spesies", e.f)
 	tool:SetAttribute("Rarity", e.r)
 	tool:SetAttribute("Berat", e.w)
 	local handle = Instance.new("Part")
@@ -264,7 +266,8 @@ local function buatTool(e)
 		end
 		-- Satu bagian akar dihubungkan ke Handle lewat Motor6D "FishHold" supaya klien bisa mengatur
 		-- letak ikan di tangan (cradle) tanpa merusak susunan bagian lain.
-		local akar = model.PrimaryPart
+		local rigAkar = FishAnimator.akar(model)   -- ikan paket ber-rig: bagian saling terhubung lewat Motor6D, tidak boleh di-weld kaku
+		local akar = rigAkar or model.PrimaryPart
 		if not (akar and akar:IsA("BasePart")) then
 			akar = nil
 			local terbesar = -1
@@ -282,13 +285,16 @@ local function buatTool(e)
 			m.Part0, m.Part1 = handle, akar
 			m.C0 = handle.CFrame:ToObjectSpace(akar.CFrame)
 			m.Parent = handle
-			for _, d in model:GetDescendants() do
-				if d:IsA("BasePart") and d ~= akar then
-					local w = Instance.new("WeldConstraint")
-					w.Part0, w.Part1 = akar, d
-					w.Parent = d
+			if not rigAkar then
+				for _, d in model:GetDescendants() do
+					if d:IsA("BasePart") and d ~= akar then
+						local w = Instance.new("WeldConstraint")
+						w.Part0, w.Part1 = akar, d
+						w.Parent = d
+					end
 				end
 			end
+			tool:SetAttribute("Berig", rigAkar ~= nil)
 		end
 		model.Parent = tool
 	end

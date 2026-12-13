@@ -1,0 +1,96 @@
+-- Menggerakkan rig ikan paket LihFolk (Motor6D hasil impor GLB) dengan klip bawaan paket (FishKit/<Ikan>Anim + FishPlayer).
+-- Dipakai klien: ikan yang dipegang (LocalScript_animasiIkan) dan ikan di kail (LocalScript_fishPackMotion).
+-- Kalau model tidak punya Motor6D (impor tanpa rig), create() mengembalikan nil dan pemanggil memakai gerak cadangan.
+local RS = game:GetService("ReplicatedStorage")
+
+local FA = {}
+FA.__index = FA
+
+local kit = RS:FindFirstChild("FishKit")
+local Player = kit and kit:FindFirstChild("FishPlayer") and require(kit.FishPlayer)
+local sudahLapor = {}
+local function lapor(id, msg)
+	if sudahLapor[id] then return end
+	sudahLapor[id] = true
+	warn("[FishAnimator] " .. id .. ": " .. msg)
+end
+
+-- bagian akar rig = bagian yang tidak pernah menjadi Part1 sebuah Motor6D
+function FA.akar(model: Model): BasePart?
+	local anak = {}
+	local punya = false
+	for _, m in model:GetDescendants() do
+		if m:IsA("Motor6D") and m.Part0 and m.Part1 then
+			anak[m.Part1] = true
+			punya = true
+		end
+	end
+	if not punya then return nil end
+	for _, m in model:GetDescendants() do
+		if m:IsA("Motor6D") and m.Part0 and not anak[m.Part0] then
+			return m.Part0
+		end
+	end
+	return nil
+end
+
+function FA.create(model: Model, id: string)
+	if not Player or not kit then return nil end
+	local nama = string.gsub(id, "Pack$", "") .. "Anim"
+	local modul = kit:FindFirstChild(nama)
+	if not modul then return nil end
+	if not FA.akar(model) then
+		lapor(id, "model tidak punya Motor6D (impor tanpa rig); animasi bawaan paket tidak bisa dipakai")
+		return nil
+	end
+	local ok, pl = pcall(Player.new, model, modul)
+	if not ok or not pl or next(pl.Joints) == nil then
+		lapor(id, "rig tidak cocok dengan klip animasi: " .. tostring(pl))
+		return nil
+	end
+	local self = setmetatable({ player = pl, model = model, skala0 = model:GetScale(), klip = nil }, FA)
+	-- klip "tanda tangan" = klip selain Idle/Swim
+	self.sign = {}
+	for nm in pl.Data.Clips do
+		if nm ~= "Idle" and nm ~= "Swim" then table.insert(self.sign, nm) end
+	end
+	table.sort(self.sign)
+	self:main("Swim", 1)
+	return self
+end
+
+-- putar klip (nama) dengan kecepatan; kalau sudah main klip itu, hanya mengubah kecepatan
+function FA:main(nama: string, kecepatan: number?, fade: number?)
+	local pl = self.player
+	if not pl.Data.Clips[nama] then return end
+	if self.klip ~= nama then
+		pl:Play(nama, fade or 0.2, kecepatan or 1)
+		self.klip = nama
+	end
+	local l = pl.Layers[#pl.Layers]
+	if l then l.speed = kecepatan or 1 end
+end
+
+function FA:selesai(): boolean
+	local l = self.player.Layers[#self.player.Layers]
+	return l == nil or l.done == true
+end
+
+-- klip bukan-loop yang sudah selesai kembali ke Swim
+function FA:step(dt: number)
+	local pl = self.player
+	pl:Step(dt)
+	if self.klip and self.klip ~= "Swim" and self.klip ~= "Idle" and self:selesai() then
+		self.klip = nil
+		self:main("Swim", 1)
+	end
+end
+
+-- gerak akar klip (dalam stud model asli), diskalakan sesuai ukuran sekarang
+function FA:geserAkar(): CFrame
+	local r = self.player.RootCF or CFrame.identity
+	local k = self.model:GetScale() / math.max(self.skala0, 1e-6)
+	return CFrame.new(r.Position * k) * r.Rotation
+end
+
+return FA

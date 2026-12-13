@@ -10,6 +10,9 @@ if not okPack or type(FishPack) ~= "table" then return end
 local isPack = {}
 for _, f in ipairs(FishPack) do isPack[f.id] = true end
 
+local okFA, FishAnimator = pcall(function() return require(RS:WaitForChild("FishAnimator", 15)) end)
+if not okFA then FishAnimator = nil end
+
 local lx = RS:WaitForChild("LX_Fishing", 30)
 local internal = lx and lx:WaitForChild("Internal", 30)
 local fvModule = internal and internal:WaitForChild("FishView", 30)
@@ -52,7 +55,9 @@ function Motion:lawan(t, calm, L)
 	local r = hash(siklus + self.seed)
 	local arah = (hash(siklus * 3.7 + self.seed) < 0.5) and -1 or 1
 	local yaw, roll, pitch, dip = 0, 0, 0, 0
+	local fase = "tire"
 	if r < 0.4 then
+		fase = "run"
 		-- lari: badan menyapu ke satu sisi dengan kibasan ekor cepat
 		local k = math.sin((t / 2.2 - siklus) * math.pi)
 		yaw = arah * (0.55 * k + 0.08) + math.sin(t * 9 * calm) * 0.12
@@ -60,6 +65,7 @@ function Motion:lawan(t, calm, L)
 		pitch = -0.12 * k
 		dip = -0.25 * k
 	elseif r < 0.78 then
+		fase = "shake"
 		-- menyentak: kepala digoyang keras, kepala naik ke permukaan
 		yaw = math.sin(t * 13 * calm) * 0.42
 		roll = math.sin(t * 10.5 * calm + 1) * 0.55
@@ -71,7 +77,7 @@ function Motion:lawan(t, calm, L)
 		roll = math.sin(t * 2.4) * 0.1
 		pitch = -0.04
 	end
-	return yaw, roll, pitch, dip * math.min(L, 8)
+	return yaw, roll, pitch, dip * math.min(L, 8), fase, siklus
 end
 
 function Motion:step(model)
@@ -85,6 +91,14 @@ function Motion:step(model)
 	-- ikan besar bergerak lebih lambat tapi lebih berat
 	local calm = math.clamp(1 / math.sqrt(math.max(L, 1) / 3), 0.4, 1)
 	local cf
+	local anim = self.anim
+	if anim then
+		if self.state == "Flop" then
+			anim:main("Swim", 4)
+		elseif self.state ~= "Struggle" then
+			anim:main("Swim", 1.5)
+		end
+	end
 	if self.state == "Flop" then
 		-- diangkat dari air: badan menggelepar
 		local flip = math.sin(t * 13 * (0.6 + 0.4 * calm))
@@ -95,7 +109,23 @@ function Motion:step(model)
 	elseif self.state == "Swim" then
 		cf = anchor * CFrame.new(0, 0, L / 2) * HEAD_TO_NEG_Z * CFrame.new(-self.center)
 	else
-		local ty, tr, tp, td = self:lawan(t, calm, L)
+		local ty, tr, tp, td, fase, siklus = self:lawan(t, calm, L)
+		if anim then
+			-- gerak asli paket: lari = kibas ekor cepat, menyentak = gerak khas ikan (gigit dsb.), lelah = pelan
+			if fase == "run" then
+				anim:main("Swim", 3)
+			elseif fase == "shake" then
+				if #anim.sign > 0 and self.sigSiklus ~= siklus and (anim.klip == "Swim" or anim.klip == nil) then
+					self.sigSiklus = siklus
+					anim:main(anim.sign[(siklus % #anim.sign) + 1], 1.2, 0.1)
+				elseif anim.klip == "Swim" then
+					anim:main("Swim", 3.8)
+				end
+			else
+				anim:main("Swim", 1)
+			end
+			ty, tr = ty * 0.7, tr * 0.7
+		end
 		local a = 1 - math.exp(-dt * 9)
 		self.yaw += (ty - self.yaw) * a
 		self.roll += (tr - self.roll) * a
@@ -105,6 +135,10 @@ function Motion:step(model)
 		cf = anchor * CFrame.new(0, self.dip, 0) * CFrame.Angles(self.pitch, self.yaw, 0)
 			* CFrame.new(0, 0, L / 2) * HEAD_TO_NEG_Z * CFrame.Angles(self.roll, 0, 0)
 			* CFrame.new(-self.center)
+	end
+	if anim then
+		anim:step(dt)
+		cf = cf * anim:geserAkar()
 	end
 	model:PivotTo(cf * self.B:Inverse())
 end
@@ -144,5 +178,18 @@ FishView.hook = function(name, at, surfaceY, mutation)
 		phase = math.random() * 10, seed = math.random() * 100,
 		yaw = 0, roll = 0, pitch = 0, dip = 0, t0 = os.clock(),
 	}, Motion)
+	-- ikan ber-rig: akar tetap terpaku, bagian lain bebas supaya Motor6D.Transform menggerakkannya
+	local anim = FishAnimator and FishAnimator.create(model, name)
+	if anim then
+		local akar = FishAnimator.akar(model)
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = (d == akar)
+				d.Massless = true
+				d.CanCollide = false
+			end
+		end
+		view.motion.anim = anim
+	end
 	return view
 end

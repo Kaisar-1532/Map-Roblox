@@ -61,7 +61,7 @@ local NAMA_IMPOR = { LionfishPack = "Lionfish", GoldenArowanaPack = "GoldenArowa
 
 -- Arah kepala hasil impor: GLB paket menghadap +Z, sedangkan kode tampil/pegang memakai kepala di +X.
 -- Kalau ikan impor terlihat menghadap mundur saat dipegang, ubah 90 menjadi -90.
-local IMPOR_YAW = 90
+local IMPOR_YAW = -90  -- dibalik dari 90: hasil uji di game menunjukkan ikan menghadap mundur (kepala di -X)
 
 local function cariSumber(id)
 	local nama = "Fish_" .. id
