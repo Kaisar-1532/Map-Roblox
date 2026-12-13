@@ -227,15 +227,19 @@ local function buatTool(e)
 		-- Spesies tambahan/mutasi yang tidak ada di tabel tetap memakai proporsi model aslinya.
 		local pack = PACK_BY_NAME[e.f]
 		local frac = math.clamp((e.w - lo) / math.max(hi - lo, 1e-6), 0, 1)
-		if e.r == "Monsters" and panjang > 0 then
-			-- Ukuran khusus Monsters: 14–20 studs, selalu terasa lebih besar dari Secret.
-			local monsterScale = math.clamp(14 + frac * 6, 14, 20)
-			model:ScaleTo(model:GetScale() * monsterScale / panjang)
-		elseif pack and panjang > 0 then
-			-- Secret/Mythic paket LihFolk: ukuran pegang mengikuti ukuran asli ikan, +-15% menurut berat tangkapan.
-			model:ScaleTo(model:GetScale() * pack.hold * (0.85 + 0.3 * frac) / panjang)
-		elseif target and panjang > 0 then
-			model:ScaleTo(model:GetScale() * target / panjang)
+		-- Ukuran pegang mengikuti BERAT: panjang ~ berat^0.36 (1000 lb ≈ 27 stud). Jenis ikan hanya memberi batas bawah.
+		local dariBerat = math.clamp(2.2 * math.max(e.w, 0.1) ^ 0.36, 1.5, 36)
+		local dariJenis = 0
+		if e.r == "Monsters" then
+			dariJenis = 14 + frac * 6
+		elseif pack then
+			dariJenis = pack.hold * (0.85 + 0.3 * frac)
+		elseif target then
+			dariJenis = target
+		end
+		local akhir = math.max(dariBerat, dariJenis)
+		if panjang > 0 then
+			model:ScaleTo(model:GetScale() * akhir / panjang)
 		end
 		local box, scaled = model:GetBoundingBox()
 		tinggiIkan = scaled.Y
@@ -244,20 +248,44 @@ local function buatTool(e)
 		local support = handle.CFrame * CFrame.new(-length * 0.18, scaled.Y / 2 + 0.08, -0.45)
 			* CFrame.Angles(0, math.rad(90), 0)
 		model:PivotTo(support * box:ToObjectSpace(model:GetPivot()))
+		-- Kategori pose tangan (dibaca LocalScript_animasiIkan): kecil = 1 tangan, sedang = 2 tangan, besar = digendong
+		tool:SetAttribute("UkuranKategori", length >= 7 and "Besar" or (length >= 3.5 and "Sedang" or "Kecil"))
+		tool:SetAttribute("PeganganDuaTangan", length >= 7)
 		local cm = FishSize.centimeters(e.f, e.w, lo, hi)
 		if pack then
 			-- ikan paket: panjang cm dari ukuran modelnya sendiri (1 stud = 28 cm), +-15% menurut berat tangkapan
-			cm = pack.length * 28 * (0.85 + 0.3 * frac)
+			cm = akhir * 28
 		end
 		if cm then
 			tool:SetAttribute("PanjangCm", cm)
 			tool.ToolTip ..= string.format(" · %.0f cm", cm)
 		end
-		for _, d in model:GetDescendants() do
-			if d:IsA("BasePart") then
-				local w = Instance.new("WeldConstraint")
-				w.Part0, w.Part1 = handle, d
-				w.Parent = d
+		-- Satu bagian akar dihubungkan ke Handle lewat Motor6D "FishHold" supaya klien bisa mengatur
+		-- letak ikan di tangan (cradle) tanpa merusak susunan bagian lain.
+		local akar = model.PrimaryPart
+		if not (akar and akar:IsA("BasePart")) then
+			akar = nil
+			local terbesar = -1
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					local v = d.Size.X * d.Size.Y * d.Size.Z
+					if v > terbesar then akar, terbesar = d, v end
+				end
+			end
+		end
+		if akar then
+			model.PrimaryPart = akar
+			local m = Instance.new("Motor6D")
+			m.Name = "FishHold"
+			m.Part0, m.Part1 = handle, akar
+			m.C0 = handle.CFrame:ToObjectSpace(akar.CFrame)
+			m.Parent = handle
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") and d ~= akar then
+					local w = Instance.new("WeldConstraint")
+					w.Part0, w.Part1 = akar, d
+					w.Parent = d
+				end
 			end
 		end
 		model.Parent = tool

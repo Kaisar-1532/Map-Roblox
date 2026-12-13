@@ -1,5 +1,5 @@
 -- Animasi memegang ikan untuk R15 dan R6 + orientasi ikan di tangan.
--- Ikan kecil: satu tangan kanan. Sedang: dua tangan di depan. Besar: dua tangan di atas kepala.
+-- Ikan kecil: satu tangan kanan. Sedang: dua tangan di depan. Besar: digendong di depan badan (lengan ke depan-bawah, badan condong ke belakang), BUKAN diangkat ke atas.
 -- Badan ikan selalu melintang (->) tegak lurus arah hadap pemain, punggung di atas (berdiri, bukan rebahan).
 if _G.__LXAnimasiIkanLoaded then
 	return
@@ -139,6 +139,11 @@ local function orientFish(character: Model, st: State)
 	if st.mode == "Kecil" then
 		if not rGrip then return end
 		center = rGrip + up * (info.tinggi / 2 + 0.05) + right * (info.panjang * 0.18)
+	elseif st.mode == "Besar" then
+		if not (rGrip and lGrip) then return end
+		-- ikan besar rebah melintang di atas kedua lengan, agak di depan dada
+		local fwd = -right:Cross(up)
+		center = (rGrip + lGrip) / 2 + up * math.min(info.tinggi * 0.3, 1.4) + fwd * (info.tinggi * 0.35 + 0.6)
 	else
 		if rGrip and lGrip then
 			center = (rGrip + lGrip) / 2 + up * (info.tinggi / 2 + 0.06)
@@ -246,17 +251,17 @@ RunService.PreSimulation:Connect(function(dt: number)
 		local k = st.weight * st.weight * (3 - 2 * st.weight)
 		local targets: { [string]: CFrame } = {}
 		if st.mode == "Besar" then
-			local sway = math.sin(t * 2.2) * math.rad(3.2)
-			local tilt = math.cos(t * 1.4) * math.rad(2.0)
+			local sway = math.sin(t * 2.2) * math.rad(2.0)
 			if st.isR6 then
-				targets["Right Shoulder"] = CFrame.Angles(math.rad(-18), tilt, math.rad(166) + sway)
-				targets["Left Shoulder"] = CFrame.Angles(math.rad(-18), -tilt, math.rad(-166) - sway)
+				targets["Right Shoulder"] = CFrame.Angles(math.rad(-10), 0, math.rad(80) + sway)
+				targets["Left Shoulder"] = CFrame.Angles(math.rad(-24), 0, math.rad(-68) - sway)
 			else
-				targets["Waist"] = CFrame.Angles(math.rad(-6) + sway * 0.4, 0, tilt * 0.5)
-				targets["RightShoulder"] = CFrame.Angles(math.rad(166) + sway, 0, math.rad(-18) + tilt)
-				targets["RightElbow"] = CFrame.Angles(math.rad(20), 0, math.rad(-8))
-				targets["LeftShoulder"] = CFrame.Angles(math.rad(166) + sway, 0, math.rad(18) + tilt)
-				targets["LeftElbow"] = CFrame.Angles(math.rad(20), 0, math.rad(8))
+				-- lengan lurus ke depan sedikit ke bawah, tangan bertemu di bawah perut ikan
+				targets["Waist"] = CFrame.Angles(math.rad(-9) + sway * 0.5, 0, 0)
+				targets["RightShoulder"] = CFrame.Angles(math.rad(78) + sway, 0, math.rad(-20))
+				targets["RightElbow"] = CFrame.Angles(math.rad(32), 0, 0)
+				targets["LeftShoulder"] = CFrame.Angles(math.rad(78) + sway, 0, math.rad(20))
+				targets["LeftElbow"] = CFrame.Angles(math.rad(32), 0, 0)
 			end
 		elseif st.mode == "Sedang" then
 			local bob = math.sin(t * 2.8) * math.rad(2.5)
