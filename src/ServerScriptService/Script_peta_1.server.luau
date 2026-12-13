@@ -29,6 +29,8 @@ local PUSAT_PULAU = Vector3.new(0, 0, -110)
 local RADIUS_PULAU = 540            -- jari-jari pulau (stud). Besarkan = pulau lebih luas (maks sekitar 560)
 local SPAWN_POS = Vector3.new(0, 0.5, 12)   -- di halaman tengah, antara dermaga dan dek piano
 local PERPANJANG_DERMAGA = 40        -- tambahan panjang dermaga (stud). Paviliun di ujung ikut maju. 0 = seperti semula
+local PERLUAS_UJUNG_SAMPING = 8  -- tambahan lebar lantai ujung dermaga di TIAP sisi (stud). 0 = seperti semula (30 lebar)
+local PERLUAS_UJUNG_DEPAN = 14    -- tambahan panjang lantai ujung ke arah danau (stud). 0 = seperti semula (18 dalam)
 local TINGGI_LENTERA = 7            -- tinggi tiang lentera di dek piano
 local TINGGI_LENTERA_DERMAGA = 11   -- tinggi tiang lentera di dermaga (dulu 7)
 local TINGGI_GERBANG = 20           -- tinggi tiang gerbang lampion (dulu 13)
@@ -942,24 +944,28 @@ end
 -- Karakter R6 tinggi ~5 stud, lebar badan 2. Permukaan duduk 1.6 stud dari lantai.
 local TINGGI_DUDUK = 1.6
  
--- Bangku taman 2 orang (lebar 5, dalam 2.2) menghadap arah 'sudut'
+-- Bangku taman 2 orang (lebar 5, dalam 2.2). SATU Seat hanya muat SATU pemain, jadi bangku dibuat dari DUA Seat
+-- (kiri & kanan, masing-masing lebar 2.5). Pemain menghadap ke arah (-sin(sudut), -cos(sudut)):
+-- sudut 0 = menghadap -Z (danau di ujung dermaga), pi/2 = menghadap -X, -pi/2 = menghadap +X. Sandaran di belakang.
 local function buatBangkuTaman(x, z, sudut)
     local dasar = CFrame.new(x, AT, z) * CFrame.Angles(0, sudut, 0)
     local kayu = Color3.fromRGB(104, 72, 48)
-    local s = Instance.new("Seat")
-    s.Name = "KursiTaman"
-    s.Size = Vector3.new(5, 0.4, 2.2)
-    s.CFrame = dasar * CFrame.new(0, TINGGI_DUDUK - 0.2, 0) + Vector3.new(0, 0, geserZ)
-    s.Color = kayu
-    s.Material = Enum.Material.Wood
-    s.Anchored = true
-    s.TopSurface = Enum.SurfaceType.Smooth
-    s.BottomSurface = Enum.SurfaceType.Smooth
-    s.Parent = dunia
+    for i, dx in ipairs({-1.25, 1.25}) do
+        local s = Instance.new("Seat")
+        s.Name = "KursiTaman" .. i
+        s.Size = Vector3.new(2.5, 0.4, 2.2)
+        s.CFrame = dasar * CFrame.new(dx, TINGGI_DUDUK - 0.2, 0) + Vector3.new(0, 0, geserZ)
+        s.Color = kayu
+        s.Material = Enum.Material.Wood
+        s.Anchored = true
+        s.TopSurface = Enum.SurfaceType.Smooth
+        s.BottomSurface = Enum.SurfaceType.Smooth
+        s.Parent = dunia
+    end
     -- sandaran
     buat(Vector3.new(5, 1.8, 0.3), dasar * CFrame.new(0, TINGGI_DUDUK + 0.9, 1.0), kayuGelap, Enum.Material.Wood)
     -- kaki
-    for _, dx in ipairs({-2.2, 2.2}) do
+    for _, dx in ipairs({-2.2, 0, 2.2}) do
         buat(Vector3.new(0.4, TINGGI_DUDUK - 0.4, 1.9), dasar * CFrame.new(dx, (TINGGI_DUDUK - 0.4) / 2, 0), kayuGelap, Enum.Material.Wood)
     end
 end
@@ -1142,27 +1148,35 @@ aman("dermaga", function()
     
     -- ---------- lantai ujung 30 x 18 (digeser ke depan sejauh PERPANJANG_DERMAGA) ----------
     geserZ = -PERPANJANG_DERMAGA
-    local Z_UJUNG2 = -88.2
-    lantaiPapan(30, 0, Z_UJUNG, Z_UJUNG2)
-    for _, sx in ipairs({-14, -9.3, -4.7, 0, 4.7, 9.3, 14}) do
-        balokPanjang(sx, Z_UJUNG, Z_UJUNG2)
+    local PS, PD = PERLUAS_UJUNG_SAMPING, PERLUAS_UJUNG_DEPAN
+    local SETENGAH = 15 + PS                 -- setengah lebar lantai ujung
+    local Z_UJUNG2 = -88.2 - PD              -- tepi lantai ujung ke arah danau
+    lantaiPapan(2 * SETENGAH, 0, Z_UJUNG, Z_UJUNG2)
+    local jmlBalok = math.ceil((2 * SETENGAH - 2) / 4.7)
+    for i = 0, jmlBalok do
+        balokPanjang(-SETENGAH + 1 + i * (2 * SETENGAH - 2) / jmlBalok, Z_UJUNG, Z_UJUNG2)
     end
-    for _, zz in ipairs({-71, -75.5, -80, -84.5, -87.6}) do
-        balokLintang(30.4, 0, zz)
+    for zz = -71, Z_UJUNG2 + 0.6, -4.5 do
+        balokLintang(2 * SETENGAH + 0.4, 0, zz)
     end
-    for _, sx in ipairs({-14.6, -7.3, 0, 7.3, 14.6}) do
-        for _, sz in ipairs({-70.8, -79.5, -87.6}) do
-            tiang(sx, sz)
+    local jmlTiangX = math.ceil((2 * SETENGAH - 0.8) / 7.3)
+    local zAkhir = Z_UJUNG2 + 0.6
+    local jmlTiangZ = math.ceil((-70.8 - zAkhir) / 8.7)
+    for i = 0, jmlTiangX do
+        local sx = -SETENGAH + 0.4 + i * (2 * SETENGAH - 0.8) / jmlTiangX
+        for k = 0, jmlTiangZ do
+            tiang(sx, -70.8 + k * (zAkhir + 70.8) / jmlTiangZ)
         end
     end
     for _, sz in ipairs({Z_UJUNG, Z_UJUNG2}) do
-        buat(Vector3.new(30.8, 0.9, 0.5), CFrame.new(0, AT - 0.35, sz), balokGelap, Enum.Material.Wood)
+        buat(Vector3.new(2 * SETENGAH + 0.8, 0.9, 0.5), CFrame.new(0, AT - 0.35, sz), balokGelap, Enum.Material.Wood)
     end
-    pagar(-14.8, -88, 14.8, -88)
-    pagar(-14.8, -70.2, -14.8, -88)
-    pagar(14.8, -70.2, 14.8, -88)
-    pagar(-14.8, -70.2, -7, -70.2)
-    pagar(7, -70.2, 14.8, -70.2)
+    local PAGAR_X = SETENGAH - 0.2
+    pagar(-PAGAR_X, Z_UJUNG2 + 0.2, PAGAR_X, Z_UJUNG2 + 0.2)
+    pagar(-PAGAR_X, -70.2, -PAGAR_X, Z_UJUNG2 + 0.2)
+    pagar(PAGAR_X, -70.2, PAGAR_X, Z_UJUNG2 + 0.2)
+    pagar(-PAGAR_X, -70.2, -7, -70.2)
+    pagar(7, -70.2, PAGAR_X, -70.2)
     
     -- ---------- paviliun beratap pelana, TINGGI ----------
     local zc = -79.5            -- tengah paviliun
@@ -1222,11 +1236,17 @@ aman("dermaga", function()
     local bawahTali, atasTali = AT + TIANG_T - 3.4, y0 + naik - 0.4
     tanpaFisika(buat(Vector3.new(0.1, atasTali - bawahTali, 0.1), CFrame.new(0, (atasTali + bawahTali) / 2, zc), hitamTua))
     
-    -- tempat duduk: menghadap danau dan saling berhadapan
-    buatBangkuTaman(-4.5, -85, 0)
-    buatBangkuTaman(4.5, -85, 0)
-    buatBangkuTaman(-12.5, -79, -math.pi / 2)
-    buatBangkuTaman(12.5, -79, math.pi / 2)
+    -- tempat duduk memancing: SEMUA menghadap danau (ke air, bukan ke dalam dermaga), tiap bangku muat 2 pemain.
+    -- baris depan menghadap -Z (ujung danau); baris samping menghadap keluar (kiri ke -X, kanan ke +X).
+    local zBangkuDepan = Z_UJUNG2 + 2.4
+    for _, bx in ipairs({-13, -4.5, 4.5, 13}) do
+        buatBangkuTaman(bx, zBangkuDepan, 0)
+    end
+    local xBangkuSamping = SETENGAH - 2.4
+    for _, bz in ipairs({-79, -92}) do
+        buatBangkuTaman(-xBangkuSamping, bz, math.pi / 2)
+        buatBangkuTaman(xBangkuSamping, bz, -math.pi / 2)
+    end
     
     -- peti & tong di ujung dermaga
     for i, p in ipairs({{-11.6, -72.4}, {-9.6, -72.2}}) do
