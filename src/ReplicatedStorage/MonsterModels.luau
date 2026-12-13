@@ -24,7 +24,7 @@ do
 	if ok and type(daftar) == "table" then
 		for _, f in ipairs(daftar) do
 			local k = f.hold / math.max(f.size[1], f.size[2], f.size[3])
-			DATA[f.id] = { f.size[1] * k, f.size[2] * k, f.size[3] * k, f.body, f.glow, target = f.hold }
+			DATA[f.id] = { f.size[1] * k, f.size[2] * k, f.size[3] * k, f.body, f.glow, target = math.max(2.5, math.min(12.0, 1.6 * f.length ^ 0.62)) }  -- ukuran DI KAIL (kecil, seperti semula); ukuran pegang diatur buatTool
 		end
 	else
 		warn("[MonsterModels] ReplicatedStorage/FishPack tidak ditemukan: " .. tostring(daftar))

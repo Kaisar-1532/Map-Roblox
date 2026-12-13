@@ -363,12 +363,149 @@ end
 local tandaTerakhir = ""
 local gambarTas
  
-local function kotakBarang(induk, teks, warna, urutan)
+-- ===== Gambar barang: foto (TextureId) atau pratinjau 3D bagian alat di ViewportFrame =====
+local function bagianTampak(alat)
+    local model
+    for _, c in ipairs(alat:GetChildren()) do
+        if c:IsA("Model") then model = c break end
+    end
+    local sumber = Instance.new("Model")
+    local hitung = 0
+    local function ambil(o)
+        local k = o:Clone()
+        for _, d in ipairs(k:GetDescendants()) do
+            if d:IsA("LuaSourceContainer") or d:IsA("JointInstance") or d:IsA("Constraint") or d:IsA("BillboardGui")
+                or d:IsA("Sound") or d:IsA("ParticleEmitter") or d:IsA("Light") then
+                d:Destroy()
+            end
+        end
+        k.Parent = sumber
+    end
+    if model then
+        ambil(model)
+    else
+        for _, c in ipairs(alat:GetChildren()) do
+            if c:IsA("BasePart") and c.Transparency < 0.9 then
+                ambil(c)
+            elseif c:IsA("Model") or c:IsA("Folder") then
+                ambil(c)
+            end
+        end
+    end
+    for _, d in ipairs(sumber:GetDescendants()) do
+        if d:IsA("BasePart") then
+            d.Anchored = true
+            d.CanCollide = false
+            hitung += 1
+        end
+    end
+    if hitung == 0 then
+        sumber:Destroy()
+        return nil, model ~= nil
+    end
+    return sumber, model ~= nil
+end
+
+local function pasangGambar(kotak, alat)
+    local ukuran = kotak.AbsoluteSize.X > 0 and kotak.AbsoluteSize.X or 56
+    if alat.TextureId ~= "" then
+        local img = Instance.new("ImageLabel")
+        img.Name = "Gambar"
+        img.BackgroundTransparency = 1
+        img.Image = alat.TextureId
+        img.AnchorPoint = Vector2.new(0.5, 0)
+        img.Position = UDim2.new(0.5, 0, 0, 3)
+        img.Size = UDim2.new(0.7, 0, 0.7, 0)
+        img.ScaleType = Enum.ScaleType.Fit
+        img.Parent = kotak
+        return true
+    end
+    local ok, sumber, ikan = pcall(bagianTampak, alat)
+    if not ok or not sumber then
+        return false
+    end
+    local vp = Instance.new("ViewportFrame")
+    vp.Name = "Gambar"
+    vp.BackgroundTransparency = 1
+    vp.AnchorPoint = Vector2.new(0.5, 0)
+    vp.Position = UDim2.new(0.5, 0, 0, 2)
+    vp.Size = UDim2.new(1, -6, 0.72, 0)
+    vp.Ambient = Color3.fromRGB(190, 190, 190)
+    vp.LightColor = Color3.new(1, 1, 1)
+    vp.LightDirection = Vector3.new(-0.5, -1, -0.6)
+    vp.Parent = kotak
+    if ikan then
+        -- ikan: putar ke bingkai kanonik (kepala +X, atas +Y) memakai atribut dari MonsterModels
+        local m = sumber:FindFirstChildWhichIsA("Model")
+        local h, u = m and m:GetAttribute("HeadLocal"), m and m:GetAttribute("UpLocal")
+        if m and typeof(h) == "Vector3" and typeof(u) == "Vector3" then
+            local B = CFrame.fromMatrix(Vector3.zero, h.Unit, u.Unit, h.Unit:Cross(u.Unit))
+            m:PivotTo(CFrame.new(0, 0, 0) * B:Inverse())
+        end
+    end
+    sumber.Parent = vp
+    local pusat, besar = sumber:GetBoundingBox()
+    local sisi = math.max(besar.X, besar.Y, besar.Z, 0.1)
+    local kamera = Instance.new("Camera")
+    kamera.FieldOfView = 30
+    local jarak = sisi / 2 / math.tan(math.rad(15)) * 1.15
+    local arah = ikan and Vector3.new(0.15, 0.25, 1).Unit or Vector3.new(0.7, 0.5, 1).Unit
+    kamera.CFrame = CFrame.lookAt(pusat.Position + arah * jarak, pusat.Position)
+    kamera.Parent = vp
+    vp.CurrentCamera = kamera
+    return true
+end
+
+local function kotakBarang(induk, teks, warna, urutan, alat)
     local b = tombol(induk, teks, UDim2.new(), UDim2.new(0, 56, 0, 56), warna)
     b.LayoutOrder = urutan or 0
     b.TextSize = 12
     b.TextWrapped = true
     b.BackgroundTransparency = 0.15
+    if alat and teks ~= "" then
+        local adaGambar = pasangGambar(b, alat)
+        if adaGambar then
+            b.Text = ""
+        else
+            b.Text = teks -- tanpa pratinjau: nama saja
+        end
+        local nama = Instance.new("TextLabel")
+        nama.Name = "Nama"
+        nama.BackgroundTransparency = 1
+        nama.AnchorPoint = Vector2.new(0.5, 1)
+        nama.Position = UDim2.new(0.5, 0, 1, adaGambar and -1 or 0)
+        nama.Size = UDim2.new(1, -4, 0, adaGambar and 22 or 0)
+        nama.Visible = adaGambar
+        nama.Text = teks
+        nama.TextColor3 = Color3.new(1, 1, 1)
+        nama.TextStrokeTransparency = 0.3
+        nama.Font = Enum.Font.GothamBold
+        nama.TextSize = 9
+        nama.TextWrapped = true
+        nama.TextYAlignment = Enum.TextYAlignment.Bottom
+        nama.ZIndex = 2
+        nama.Parent = b
+        local berat = alat:GetAttribute("Berat")
+        if type(berat) == "number" then
+            local w = Instance.new("TextLabel")
+            w.Name = "Berat"
+            w.BackgroundColor3 = Color3.new(0, 0, 0)
+            w.BackgroundTransparency = 0.4
+            w.AnchorPoint = Vector2.new(0.5, 0)
+            w.Position = UDim2.new(0.5, 0, 0, 1)
+            w.Size = UDim2.new(0, 0, 0, 12)
+            w.AutomaticSize = Enum.AutomaticSize.X
+            w.Text = string.format(" %.1f lb ", berat)
+            w.TextColor3 = Color3.fromRGB(190, 255, 150)
+            w.Font = Enum.Font.GothamBold
+            w.TextSize = 10
+            w.ZIndex = 3
+            w.Parent = b
+            local c = Instance.new("UICorner")
+            c.CornerRadius = UDim.new(0, 4)
+            c.Parent = w
+        end
+    end
     return b
 end
  
@@ -536,7 +673,7 @@ gambarTas = function()
         local alat = slot[i] and peta[slot[i]]
         if alat or tasTerbuka then
             local warna = (alat and dipakai(alat)) and JINGGA or GELAP
-            local b = kotakBarang(hotbar, alat and alat.Name or "", warna, i)
+            local b = kotakBarang(hotbar, alat and alat.Name or "", warna, i, alat)
             if UserInputService.KeyboardEnabled then
                 nomorKecil(b, i)
             end
@@ -583,7 +720,7 @@ gambarTas = function()
     local kata = string.lower(cari.Text)
     for _, nama in ipairs(daftar) do
         if not diHotbar(nama) and (kata == "" or string.find(string.lower(nama), kata, 1, true)) then
-            local kotak = kotakBarang(kisi, nama, ABU)
+            local kotak = kotakBarang(kisi, nama, ABU, nil, peta[nama])
             lencanaJumlah(kotak, jumlah[nama])
             seretan(kotak, { tipe = "inv", nama = nama })
             if pilihan.nama == nama then
