@@ -19,9 +19,9 @@ end
 until dunia
  
 local RINGAN = dunia:GetAttribute("Ringan") ~= false
-local JUMLAH_PINUS = RINGAN and 170 or 320   -- kurangi bila HP terasa berat
+local JUMLAH_PINUS = RINGAN and 140 or 260   -- kurangi bila HP terasa berat
 local JUMLAH_BIRCH = RINGAN and 30 or 56
-local JUMLAH_MAPLE = RINGAN and 70 or 110   -- pohon berdaun warna-warni (sakura, ginkgo, jacaranda, maple, dll.)
+local JUMLAH_MAPLE = RINGAN and 48 or 90   -- pohon berdaun warna-warni (sakura, ginkgo, jacaranda, maple, dll.)
 local JUMLAH_SEMAK = RINGAN and 44 or 84
 local JUMLAH_BATU = RINGAN and 50 or 90
 local JUMLAH_BUNGA = RINGAN and 24 or 48
@@ -60,6 +60,7 @@ local function bangunAlam()
         p.Color = warna
         p.Material = bahan or Enum.Material.SmoothPlastic
         p.Anchored = true
+        p.CanTouch = false   -- dekorasi tidak perlu event sentuh
         p.TopSurface = Enum.SurfaceType.Smooth
         p.BottomSurface = Enum.SurfaceType.Smooth
         p.Parent = dunia
@@ -248,7 +249,7 @@ local function bangunAlam()
         local tinggi = acak:NextNumber(34, 48) * skala
         silV(dasar + Vector3.new(0, tinggi / 2 - 1.5, 0), tinggi + 3, 1.3 * skala, Color3.fromRGB(88, 60, 44), Enum.Material.Wood)
         local hijau = Color3.fromRGB(acak:NextInteger(24, 38), acak:NextInteger(66, 88), acak:NextInteger(40, 54))
-        local lapis = 10
+        local lapis = 8   -- lapisan tajuk dikurangi (hemat jumlah part)
         for i = 0, lapis - 1 do
             local f = i / (lapis - 1)
             local y = dasar.Y + tinggi * (0.42 + 0.56 * f)

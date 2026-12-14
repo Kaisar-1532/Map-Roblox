@@ -50,9 +50,18 @@ function FA.create(model: Model, id: string)
 	end
 	local self = setmetatable({ player = pl, model = model, klip = nil, sisa = 0 }, FA)
 	-- klip "tanda tangan" = klip selain Idle/Swim
+	-- klip "tanda tangan" hanya yang aman: tanpa translasi tulang (selain Root). Klip yang menggeser tulang
+	-- (mis. JawSnap hiu goblin melontarkan rahang) membuat bagian tubuh tampak keluar dari badan.
 	self.sign = {}
-	for nm in pl.Data.Clips do
-		if nm ~= "Idle" and nm ~= "Swim" then table.insert(self.sign, nm) end
+	for nm, c in pl.Data.Clips do
+		if nm ~= "Idle" and nm ~= "Swim" then
+			local aman = true
+			for bone in c.P do
+				if bone ~= "Root" then aman = false break end
+			end
+			if next(c.S) then aman = false end
+			if aman then table.insert(self.sign, nm) end
+		end
 	end
 	table.sort(self.sign)
 	self:main("Swim", 1)
@@ -81,7 +90,7 @@ function FA:step(dt: number)
 	local pl = self.player
 	-- batasi ~30 kali/detik (hemat CPU; ikan dipegang tidak butuh lebih)
 	self.sisa += dt
-	if self.sisa < 1 / 30 then return end
+	if self.sisa < (self.interval or 1 / 30) then return end
 	dt, self.sisa = self.sisa, 0
 	pl:Step(dt)
 	-- FishPlayer menulis translasi klip dalam stud model ASLI (skala 1). Model kita sudah diskalakan (ScaleTo),
@@ -101,9 +110,9 @@ end
 
 -- gerak akar klip (dalam stud model asli), diskalakan sesuai ukuran sekarang
 function FA:geserAkar(): CFrame
+	-- hanya putaran akar; geseran posisi akar diabaikan supaya ikan tidak melayang menjauh dari tangan/kail
 	local r = self.player.RootCF or CFrame.identity
-	local k = self.model:GetScale()
-	return CFrame.new(r.Position * k) * r.Rotation
+	return r.Rotation
 end
 
 return FA

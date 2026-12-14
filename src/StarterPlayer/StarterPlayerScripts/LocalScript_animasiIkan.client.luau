@@ -149,8 +149,10 @@ local function orientFish(character: Model, st: State, dt: number)
 			anim:main("Swim", 1.6)
 		end
 		local kam = workspace.CurrentCamera
-		-- hemat: ikan yang jauh dari kamera (>150 stud) tidak dianimasikan
-		if not kam or (info.root.Position - kam.CFrame.Position).Magnitude < 150 then
+		local jarak = kam and (info.root.Position - kam.CFrame.Position).Magnitude or 0
+		-- hemat: ikan milik pemain lain diperbarui 15x/detik, dan tidak dianimasikan kalau jauh (>110 stud)
+		anim.interval = (character == Players.LocalPlayer.Character) and (1 / 30) or (1 / 15)
+		if jarak < 110 then
 			anim:step(dt)
 		end
 		rootCf = anim:geserAkar()

@@ -38,6 +38,12 @@ local function siapkan(model)
 		elseif d:IsA("BasePart") then
 			d.Anchored = true
 			d.CanCollide = false
+			d.CanTouch = false
+			d.CastShadow = false   -- ikan tidak perlu menjatuhkan bayangan (hemat GPU di HP)
+			if d:IsA("MeshPart") then
+				d.RenderFidelity = Enum.RenderFidelity.Performance
+				d.CollisionFidelity = Enum.CollisionFidelity.Box
+			end
 		end
 	end
 end
