@@ -48,7 +48,7 @@ function FA.create(model: Model, id: string)
 		lapor(id, "rig tidak cocok dengan klip animasi: " .. tostring(pl))
 		return nil
 	end
-	local self = setmetatable({ player = pl, model = model, skala0 = model:GetScale(), klip = nil }, FA)
+	local self = setmetatable({ player = pl, model = model, klip = nil, sisa = 0 }, FA)
 	-- klip "tanda tangan" = klip selain Idle/Swim
 	self.sign = {}
 	for nm in pl.Data.Clips do
@@ -79,7 +79,20 @@ end
 -- klip bukan-loop yang sudah selesai kembali ke Swim
 function FA:step(dt: number)
 	local pl = self.player
+	-- batasi ~30 kali/detik (hemat CPU; ikan dipegang tidak butuh lebih)
+	self.sisa += dt
+	if self.sisa < 1 / 30 then return end
+	dt, self.sisa = self.sisa, 0
 	pl:Step(dt)
+	-- FishPlayer menulis translasi klip dalam stud model ASLI (skala 1). Model kita sudah diskalakan (ScaleTo),
+	-- jadi translasi harus ikut diskalakan; tanpa ini bagian seperti rahang hiu goblin terlepas dari badan.
+	local k = self.model:GetScale()
+	if math.abs(k - 1) > 1e-3 then
+		for _, j in pl.Joints do
+			local tf = j.motor.Transform
+			j.motor.Transform = CFrame.new(tf.Position * k) * tf.Rotation
+		end
+	end
 	if self.klip and self.klip ~= "Swim" and self.klip ~= "Idle" and self:selesai() then
 		self.klip = nil
 		self:main("Swim", 1)
@@ -89,7 +102,7 @@ end
 -- gerak akar klip (dalam stud model asli), diskalakan sesuai ukuran sekarang
 function FA:geserAkar(): CFrame
 	local r = self.player.RootCF or CFrame.identity
-	local k = self.model:GetScale() / math.max(self.skala0, 1e-6)
+	local k = self.model:GetScale()
 	return CFrame.new(r.Position * k) * r.Rotation
 end
 

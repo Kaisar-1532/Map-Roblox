@@ -1,18 +1,38 @@
--- Kartu tangkapan tier Monsters (kartu "CatchCard" milik LX Fishing) dibuat jauh lebih spesial:
--- banner "MONSTER TERTANGKAP", judul gradien merah darah -> ungu, aura gelap berdenyut, bara api melayang,
--- bingkai garis berdenyut, dan vinyet merah-ungu di tepi layar. Hanya berlaku untuk rarity Monsters;
--- kartu lain tidak diubah. File .rbxm LX tidak diedit; kartu didekorasi setelah muncul.
+-- Kartu tangkapan tier Monsters dan Secret (kartu "CatchCard" milik LX Fishing) didekorasi supaya terasa spesial.
+--   Monsters: merah gelap + ungu gelap, banner tengkorak, bara api, vinyet.
+--   Secret:   hijau tua + emas tua.
+-- Semua dekorasi hidup di dalam kartu atau di ScreenGui sendiri yang menutupi SELURUH layar (ScreenInsets = None),
+-- jadi tidak ada sisi yang terpotong. File .rbxm LX tidak diedit; kartu didekorasi setelah muncul.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
-local MERAH = Color3.fromRGB(150, 0, 28)
-local MERAH_TERANG = Color3.fromRGB(230, 20, 60)
-local UNGU = Color3.fromRGB(96, 10, 150)
-local UNGU_TERANG = Color3.fromRGB(170, 70, 255)
 local HITAM = Color3.fromRGB(10, 0, 16)
+
+local TEMA = {
+	MONSTERS = {
+		rarity = "☠ MONSTERS ☠",
+		banner = "☠ MONSTER TERTANGKAP ☠",
+		sub = "MAKHLUK LEGENDA DASAR LAUT",
+		terang1 = Color3.fromRGB(230, 20, 60), terang2 = Color3.fromRGB(170, 70, 255),
+		tengah = Color3.fromRGB(190, 40, 190),
+		gelap1 = Color3.fromRGB(150, 0, 28), gelap2 = Color3.fromRGB(96, 10, 150),
+		vinyet = { Color3.fromRGB(120, 0, 30), Color3.fromRGB(60, 0, 90), Color3.fromRGB(20, 0, 40) },
+		tepi = HITAM, penuh = true,
+	},
+	SECRET = {
+		rarity = "✦ SECRET ✦",
+		banner = "✦ HARTA RAHASIA ✦",
+		sub = "TEMUAN LANGKA",
+		terang1 = Color3.fromRGB(46, 150, 80), terang2 = Color3.fromRGB(214, 168, 44),
+		tengah = Color3.fromRGB(120, 150, 56),
+		gelap1 = Color3.fromRGB(18, 84, 44), gelap2 = Color3.fromRGB(150, 110, 22),
+		vinyet = { Color3.fromRGB(20, 80, 40), Color3.fromRGB(70, 80, 20), Color3.fromRGB(10, 30, 16) },
+		tepi = Color3.fromRGB(6, 22, 10), penuh = false,
+	},
+}
 
 local function gradien(parent, c0, c1, c2, rot)
 	local g = Instance.new("UIGradient")
@@ -26,7 +46,7 @@ local function gradien(parent, c0, c1, c2, rot)
 	return g
 end
 
-local function teks(parent, nama, isi, ukuran, pos, size)
+local function teks(parent, nama, isi, ukuran, pos, size, tepi)
 	local t = Instance.new("TextLabel")
 	t.Name = nama
 	t.BackgroundTransparency = 1
@@ -39,104 +59,73 @@ local function teks(parent, nama, isi, ukuran, pos, size)
 	t.ZIndex = 5
 	t.Parent = parent
 	local st = Instance.new("UIStroke")
-	st.Color = HITAM
+	st.Color = tepi
 	st.Thickness = 2.5
 	st.Parent = t
 	return t
 end
 
 local function hias(kartu)
-	local gui = kartu:FindFirstAncestorOfClass("ScreenGui")
 	local rarity = kartu:WaitForChild("Rarity", 2)
-	if not rarity or not rarity:IsA("TextLabel") or string.upper(rarity.Text) ~= "MONSTERS" then
-		return
-	end
-	if kartu:GetAttribute("MonsterDihias") then return end
-	kartu:SetAttribute("MonsterDihias", true)
+	if not rarity or not rarity:IsA("TextLabel") then return end
+	local kode = string.upper(rarity.Text)
+	local tema = TEMA[kode]
+	if not tema then return end
+	if kartu:GetAttribute("Dihias") then return end
+	kartu:SetAttribute("Dihias", true)
 
 	local hidup = true
 	kartu.AncestryChanged:Connect(function(_, p) if not p then hidup = false end end)
 	local objek = {}
 
-	-- warna judul: tulisan nama + tulisan rarity jadi gradien merah darah -> ungu
-	rarity.Text = "☠ MONSTERS ☠"
-	gradien(rarity, MERAH_TERANG, UNGU_TERANG, MERAH_TERANG, 0)
+	-- judul: tulisan rarity, nama, dan berat jadi gradien
+	rarity.Text = tema.rarity
+	gradien(rarity, tema.terang1, tema.terang2, tema.terang1, 0)
 	for _, nm in ipairs({ "Name", "Weight" }) do
 		local t = kartu:FindFirstChild(nm)
 		if t and t:IsA("TextLabel") then
 			t.TextColor3 = Color3.new(1, 1, 1)
-			gradien(t, MERAH_TERANG, Color3.fromRGB(190, 40, 190), UNGU_TERANG, 0)
+			gradien(t, tema.terang1, tema.tengah, tema.terang2, 0)
 			local e = t:FindFirstChild("Edge")
-			if e then e.Color = HITAM end
+			if e then e.Color = tema.tepi end
 		end
 	end
 	local garis = kartu:FindFirstChild("Line")
 	if garis then
 		garis.BackgroundColor3 = Color3.new(1, 1, 1)
-		gradien(garis, MERAH, UNGU_TERANG, MERAH, 0)
+		gradien(garis, tema.gelap1, tema.terang2, tema.gelap1, 0)
 	end
 
-	-- aura gelap di belakang kartu (berdenyut)
-	local aura = Instance.new("Frame")
-	aura.Name = "AuraMonster"
-	aura.AnchorPoint = Vector2.new(0.5, 0.5)
-	aura.Position = UDim2.new(0.5, 0, 0.5, -10)
-	aura.Size = UDim2.new(1.35, 0, 1.5, 0)
-	aura.BackgroundColor3 = Color3.new(1, 1, 1)
-	aura.BackgroundTransparency = 0.25
-	aura.BorderSizePixel = 0
-	aura.ZIndex = -5
-	aura.Parent = kartu
-	local ac = Instance.new("UICorner")
-	ac.CornerRadius = UDim.new(0.5, 0)
-	ac.Parent = aura
-	local ag = Instance.new("UIGradient")
-	ag.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, MERAH),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(40, 0, 60)),
-		ColorSequenceKeypoint.new(1, UNGU),
-	})
-	ag.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.25, 0.55),
-		NumberSequenceKeypoint.new(0.5, 0.35),
-		NumberSequenceKeypoint.new(0.75, 0.55),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	ag.Parent = aura
-
 	-- banner di atas kartu
-	local banner = teks(kartu, "BannerMonster", "☠ MONSTER TERTANGKAP ☠", 30,
-		UDim2.new(0.5, 0, 0, -44), UDim2.new(1, -16, 0, 36))
+	local banner = teks(kartu, "BannerDekor", tema.banner, 30, UDim2.new(0.5, 0, 0, -44), UDim2.new(1, -16, 0, 36), tema.tepi)
 	banner.AnchorPoint = Vector2.new(0.5, 0)
-	banner.TextScaled = true   -- selalu muat di lebar kartu, tidak terpotong di layar sempit/PC/tablet
+	banner.TextScaled = true   -- selalu muat di lebar kartu
 	local batas = Instance.new("UITextSizeConstraint")
 	batas.MaxTextSize = 30
 	batas.Parent = banner
-	local bg = gradien(banner, MERAH_TERANG, UNGU_TERANG, MERAH_TERANG, 0)
-	local sub = teks(kartu, "SubMonster", "MAKHLUK LEGENDA DASAR LAUT", 13,
-		UDim2.new(0.5, 0, 0, -8), UDim2.new(1, -16, 0, 16))
+	local bg = gradien(banner, tema.terang1, tema.terang2, tema.terang1, 0)
+	local sub = teks(kartu, "SubDekor", tema.sub, 13, UDim2.new(0.5, 0, 0, -8), UDim2.new(1, -16, 0, 16), tema.tepi)
 	sub.AnchorPoint = Vector2.new(0.5, 0)
 	sub.TextScaled = true
+	sub.Font = Enum.Font.GothamBold
+	sub.TextColor3 = Color3.fromRGB(240, 235, 210)
 	local batas2 = Instance.new("UITextSizeConstraint")
 	batas2.MaxTextSize = 14
 	batas2.Parent = sub
-	sub.TextColor3 = Color3.fromRGB(235, 200, 255)
-	sub.Font = Enum.Font.GothamBold
 
-	-- garis bingkai atas & bawah berdenyut
+	-- garis bingkai atas & bawah berdenyut (memudar di kedua ujung, tidak ada tepi keras)
 	local bingkai = {}
 	for _, y in ipairs({ -50, 268 }) do
 		local f = Instance.new("Frame")
-		f.Name = "BingkaiMonster"
+		f.Name = "BingkaiDekor"
 		f.AnchorPoint = Vector2.new(0.5, 0)
 		f.Position = UDim2.new(0.5, 0, 0, y)
-		f.Size = UDim2.new(1.15, 0, 0, 3)
+		f.Size = UDim2.new(1.0, 0, 0, 3)
 		f.BackgroundColor3 = Color3.new(1, 1, 1)
 		f.BorderSizePixel = 0
 		f.ZIndex = 4
 		f.Parent = kartu
-		local g = gradien(f, MERAH, UNGU_TERANG, MERAH, 0)
+		local g = gradien(f, tema.gelap1, tema.terang2, tema.gelap1, 0)
 		g.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0),
 			NumberSequenceKeypoint.new(0.8, 0), NumberSequenceKeypoint.new(1, 1),
@@ -144,15 +133,15 @@ local function hias(kartu)
 		table.insert(bingkai, f)
 	end
 
-	-- bara api / roh melayang naik dari bawah kartu
+	-- bara melayang naik dari bawah kartu
 	local function bara()
 		if not hidup then return end
 		local b = Instance.new("Frame")
-		b.Name = "BaraMonster"
-		b.BackgroundColor3 = (math.random() < 0.5) and MERAH_TERANG or UNGU_TERANG
+		b.Name = "BaraDekor"
+		b.BackgroundColor3 = (math.random() < 0.5) and tema.terang1 or tema.terang2
 		local d = math.random(4, 9)
 		b.Size = UDim2.fromOffset(d, d)
-		b.Position = UDim2.new(math.random() * 1.2 - 0.1, 0, 0, 270)
+		b.Position = UDim2.new(math.random() * 0.9 + 0.05, 0, 0, 270)
 		b.BorderSizePixel = 0
 		b.ZIndex = 6
 		b.Parent = kartu
@@ -161,42 +150,47 @@ local function hias(kartu)
 		c.Parent = b
 		local dur = 1.6 + math.random() * 1.4
 		local tw = TweenService:Create(b, TweenInfo.new(dur, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
-			Position = UDim2.new(b.Position.X.Scale + (math.random() - 0.5) * 0.15, 0, 0, -30 - math.random(0, 60)),
+			Position = UDim2.new(b.Position.X.Scale + (math.random() - 0.5) * 0.15, 0, 0, 20 - math.random(0, 60)),
 			BackgroundTransparency = 1,
 		})
 		tw:Play()
 		tw.Completed:Connect(function() b:Destroy() end)
 	end
 
-	-- vinyet merah-ungu di tepi layar
+	-- vinyet tepi layar: ScreenGui sendiri, menutupi seluruh layar sampai ke tepi fisik
 	local vinyet = {}
-	if gui then
-		local sisi = {
-			{ UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0.28, 0), 90 },
-			{ UDim2.new(0, 0, 0.72, 0), UDim2.new(1, 0, 0.28, 0), 270 },
-			{ UDim2.new(0, 0, 0, 0), UDim2.new(0.22, 0, 1, 0), 0 },
-			{ UDim2.new(0.78, 0, 0, 0), UDim2.new(0.22, 0, 1, 0), 180 },
-		}
-		for _, s in ipairs(sisi) do
-			local v = Instance.new("Frame")
-			v.Name = "VinyetMonster"
-			v.Position, v.Size = s[1], s[2]
-			v.BackgroundColor3 = Color3.new(1, 1, 1)
-			v.BorderSizePixel = 0
-			v.ZIndex = -10
-			v.Parent = gui
-			local g = gradien(v, Color3.fromRGB(120, 0, 30), Color3.fromRGB(60, 0, 90), Color3.fromRGB(20, 0, 40), s[3])
-			g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
-			g.Rotation = s[3]
-			table.insert(vinyet, v)
-			table.insert(objek, v)
-		end
+	local layar = Instance.new("ScreenGui")
+	layar.Name = "VinyetKartu"
+	layar.IgnoreGuiInset = true
+	layar.ScreenInsets = Enum.ScreenInsets.None
+	layar.ResetOnSpawn = false
+	layar.DisplayOrder = 19
+	layar.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	layar.Parent = playerGui
+	table.insert(objek, layar)
+	local sisi = {
+		{ UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0.3, 0), 90 },
+		{ UDim2.new(0, 0, 0.7, 0), UDim2.new(1, 0, 0.3, 0), 270 },
+		{ UDim2.new(0, 0, 0, 0), UDim2.new(0.22, 0, 1, 0), 0 },
+		{ UDim2.new(0.78, 0, 0, 0), UDim2.new(0.22, 0, 1, 0), 180 },
+	}
+	for _, sd in ipairs(sisi) do
+		local v = Instance.new("Frame")
+		v.Name = "Vinyet"
+		v.Position, v.Size = sd[1], sd[2]
+		v.BackgroundColor3 = Color3.new(1, 1, 1)
+		v.BorderSizePixel = 0
+		v.Parent = layar
+		local g = gradien(v, tema.vinyet[1], tema.vinyet[2], tema.vinyet[3], sd[3])
+		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
+		g.Rotation = sd[3]
+		table.insert(vinyet, v)
 	end
 
 	-- kalau banner di atas kartu keluar dari layar (layar pendek), pindahkan ke dalam area kartu
 	task.defer(function()
 		task.wait(0.1)
-		if not kartu.Parent or not gui then return end
+		if not kartu.Parent then return end
 		local sk = kartu.AbsoluteSize.Y / 284
 		if kartu.AbsolutePosition.Y - 52 * sk < 6 then
 			banner.Position = UDim2.new(0.5, 0, 0, 2)
@@ -215,15 +209,12 @@ local function hias(kartu)
 		end
 		local t = os.clock() - mulai
 		local denyut = 0.5 + 0.5 * math.sin(t * 5)
-		aura.BackgroundTransparency = 0.15 + 0.2 * (1 - denyut)
-		aura.Size = UDim2.new(1.35 + 0.05 * denyut, 0, 1.5 + 0.05 * denyut, 0)
 		bg.Offset = Vector2.new(math.sin(t * 2) * 0.35, 0)
 		for _, f in ipairs(bingkai) do f.BackgroundTransparency = 0.1 + 0.5 * (1 - denyut) end
 		for _, v in ipairs(vinyet) do
-			-- muncul cepat lalu mengikuti denyut; menghilang bersama kartu
-			v.BackgroundTransparency = math.clamp(0.15 + 0.25 * (1 - denyut) + math.max(0, t - 3.2) * 4, 0, 1)
+			v.BackgroundTransparency = math.clamp(0.25 + 0.2 * (1 - denyut) + math.max(0, t - 3.2) * 4, 0, 1)
 		end
-		if math.random() < 0.55 then bara() end
+		if math.random() < (tema.penuh and 0.55 or 0.25) then bara() end
 	end)
 end
 

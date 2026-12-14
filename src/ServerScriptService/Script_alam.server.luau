@@ -21,7 +21,7 @@ until dunia
 local RINGAN = dunia:GetAttribute("Ringan") ~= false
 local JUMLAH_PINUS = RINGAN and 170 or 320   -- kurangi bila HP terasa berat
 local JUMLAH_BIRCH = RINGAN and 30 or 56
-local JUMLAH_MAPLE = RINGAN and 16 or 28
+local JUMLAH_MAPLE = RINGAN and 70 or 110   -- pohon berdaun warna-warni (sakura, ginkgo, jacaranda, maple, dll.)
 local JUMLAH_SEMAK = RINGAN and 44 or 84
 local JUMLAH_BATU = RINGAN and 50 or 90
 local JUMLAH_BUNGA = RINGAN and 24 or 48
@@ -191,10 +191,17 @@ local function bangunAlam()
  
     -- ===== POHON & TUMBUHAN =====
     local warnaMaple = {
-    Color3.fromRGB(214, 98, 42),
+    Color3.fromRGB(214, 98, 42),   -- jingga maple
     Color3.fromRGB(228, 142, 48),
-    Color3.fromRGB(186, 58, 40),
-    Color3.fromRGB(236, 186, 72),
+    Color3.fromRGB(186, 58, 40),   -- merah
+    Color3.fromRGB(236, 186, 72),  -- kuning ginkgo
+    Color3.fromRGB(244, 150, 190), -- merah muda sakura
+    Color3.fromRGB(252, 196, 214), -- sakura pucat
+    Color3.fromRGB(160, 110, 214), -- ungu jacaranda
+    Color3.fromRGB(120, 80, 190),
+    Color3.fromRGB(244, 214, 70),  -- emas
+    Color3.fromRGB(90, 190, 170),  -- hijau kebiruan
+    Color3.fromRGB(230, 90, 120),  -- merah jambu tua
     }
  
     -- Batang melengkung ringan; mengembalikan titik puncak
@@ -237,14 +244,15 @@ local function bangunAlam()
     -- Pinus: batang tinggi, tajuk berlapis-lapis meruncing (elipsoid bergeser & berputar)
     local function pinus(dasar, skala)
         skala = skala * SKALA_POHON
-        local tinggi = acak:NextNumber(24, 34) * skala
+        -- lebih tinggi dari sebelumnya, dan daun baru mulai di bagian atas batang (batang bawah dibiarkan polos)
+        local tinggi = acak:NextNumber(34, 48) * skala
         silV(dasar + Vector3.new(0, tinggi / 2 - 1.5, 0), tinggi + 3, 1.3 * skala, Color3.fromRGB(88, 60, 44), Enum.Material.Wood)
         local hijau = Color3.fromRGB(acak:NextInteger(24, 38), acak:NextInteger(66, 88), acak:NextInteger(40, 54))
-        local lapis = 9
+        local lapis = 10
         for i = 0, lapis - 1 do
             local f = i / (lapis - 1)
-            local y = dasar.Y + tinggi * (0.2 + 0.78 * f)
-            local r = (1 - f) ^ 0.9 * tinggi * 0.2 + 0.9 * skala
+            local y = dasar.Y + tinggi * (0.42 + 0.56 * f)
+            local r = (1 - f) ^ 0.9 * tinggi * 0.13 + 0.9 * skala
             local warna = variasi(hijau:Lerp(Color3.fromRGB(70, 118, 60), f * 0.45), 0.02)
             local gelap = Color3.new(warna.R * 0.75, warna.G * 0.75, warna.B * 0.75)
             local geser = Vector3.new(acak:NextNumber(-0.4, 0.4), 0, acak:NextNumber(-0.4, 0.4)) * skala
@@ -253,14 +261,14 @@ local function bangunAlam()
             elips(Vector3.new(r * 1.45, 1.3 * skala + r * 0.12, r * 1.45), CFrame.new(dasar.X, y + 0.7 * skala, dasar.Z) * putar, gelap, Enum.Material.LeafyGrass)
         end
     end
- 
+
     -- Birch: batang putih ramping, tajuk kuning-hijau ringan
     local function birch(dasar, skala)
         skala = skala * SKALA_POHON
         local kulit = Color3.fromRGB(226, 222, 212)
         local puncak = batang(dasar, acak:NextNumber(10, 14) * skala, skala, kulit, 1.1, 2)
         local ujung = cabang(puncak, skala, 3, 4.5, kulit)
-        local dasarW = (acak:NextNumber() < 0.25) and Color3.fromRGB(222, 176, 64) or Color3.fromRGB(150, 172, 62)
+        local dasarW = (acak:NextNumber() < 0.5) and Color3.fromRGB(222, 176, 64) or Color3.fromRGB(150, 172, 62)
         for _, u in ipairs(ujung) do
             gumpal(u + Vector3.new(0, 1 * skala, 0), acak:NextNumber(5, 7) * skala, dasarW)
         end
@@ -281,11 +289,12 @@ local function bangunAlam()
         local puncak = batang(dasar, acak:NextNumber(8, 11) * skala, skala, kulit, 2.0, 1.2)
         local ujung = cabang(puncak, skala, 4, 5, kulit)
         local dasarW = warnaMaple[acak:NextInteger(1, #warnaMaple)]
+        local kedua = variasi(dasarW:Lerp(Color3.new(1, 1, 1), 0.25), 0.04)   -- sedikit gumpalan lebih terang agar tajuk berlapis
         for _, u in ipairs(ujung) do
-            gumpal(u + Vector3.new(0, 1.2 * skala, 0), acak:NextNumber(7, 10) * skala, dasarW)
+            gumpal(u + Vector3.new(0, 1.2 * skala, 0), acak:NextNumber(7, 10) * skala, (acak:NextNumber() < 0.3) and kedua or dasarW)
         end
         for _ = 1, 3 do
-            gumpal(puncak + Vector3.new(acak:NextNumber(-2.5, 2.5) * skala, acak:NextNumber(1, 3.5) * skala, acak:NextNumber(-2.5, 2.5) * skala), acak:NextNumber(8, 11) * skala, dasarW)
+            gumpal(puncak + Vector3.new(acak:NextNumber(-2.5, 2.5) * skala, acak:NextNumber(1, 3.5) * skala, acak:NextNumber(-2.5, 2.5) * skala), acak:NextNumber(8, 11) * skala, (acak:NextNumber() < 0.3) and kedua or dasarW)
         end
     end
  
@@ -344,7 +353,7 @@ local function bangunAlam()
             local x, z = acak:NextNumber(-520, 520), acak:NextNumber(-620, 400)
             local d = math.sqrt(x * x + z * z)
             if d > 55 and math.noise(x * 0.02 + 40, z * 0.02 + 40) > -0.15 then
-                local pos = cari(x, z, 4.5, 0.8)
+                local pos = cari(x, z, 11, 0.8)   -- jarak antar pinus diperlebar supaya tajuk tidak berdempetan
                 if pos then
                     pinus(pos, d > 110 and acak:NextNumber(1.1, 1.5) or acak:NextNumber(0.85, 1.15))
                     jumlah += 1
@@ -382,15 +391,17 @@ local function bangunAlam()
     -- 3) Maple: sedikit warna musim gugur
     aman("maple", function()
         local jumlah, coba = 0, 0
-        while jumlah < JUMLAH_MAPLE and coba < 2000 do
+        while jumlah < JUMLAH_MAPLE and coba < 6000 do
             coba += 1
-            local x, z = acak:NextNumber(-180, 180), acak:NextNumber(-60, 180)
+            local x, z = acak:NextNumber(-340, 340), acak:NextNumber(-260, 300)
             if math.sqrt(x * x + z * z) > 32 then
-                local pos = cari(x, z, 5, 0.9)
+                local pos = cari(x, z, 8, 0.9)
                 if pos then
-                    maple(pos, acak:NextNumber(0.95, 1.2))
+                    maple(pos, acak:NextNumber(0.95, 1.25))
                     jumlah += 1
-                    task.wait()
+                    if jumlah % 3 == 0 then
+                        task.wait()
+                    end
                 end
             end
         end

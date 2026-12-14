@@ -325,6 +325,16 @@ local function buatTool(e)
 			ColorSequenceKeypoint.new(1, Color3.fromRGB(62, 6, 118)),
 		})
 		g.Parent = t
+	elseif e.r == "Secret" then
+		-- Secret: hijau tua keemasan tua
+		local g = Instance.new("UIGradient")
+		g.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 100, 52)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(110, 138, 44)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(176, 132, 28)),
+		})
+		g.Parent = t
+		t.TextColor3 = Color3.new(1, 1, 1)
 	end
 	t.Parent = bb
 	return tool

@@ -230,6 +230,7 @@ end)
 local JUMLAH_SLOT = 5
 local slot = {}
 local disimpan = {}
+local dikenal = {}
 local tasTerbuka = false
  
 local hotbar = Instance.new("Frame")
@@ -364,7 +365,7 @@ local tandaTerakhir = ""
 local gambarTas
  
 -- ===== Gambar barang: foto (TextureId) atau pratinjau 3D bagian alat di ViewportFrame =====
-local function bagianTampak(alat)
+local function bagianTampak(alat, templatJoran)
     local model
     for _, c in ipairs(alat:GetChildren()) do
         if c:IsA("Model") then model = c break end
@@ -381,7 +382,11 @@ local function bagianTampak(alat)
         end
         k.Parent = sumber
     end
-    if model then
+    if templatJoran then
+        ambil(templatJoran)
+        local bob = sumber:FindFirstChild("Bobber", true)
+        if bob then bob:Destroy() end
+    elseif model then
         ambil(model)
     else
         for _, c in ipairs(alat:GetChildren()) do
@@ -407,8 +412,15 @@ local function bagianTampak(alat)
 end
 
 local function pasangGambar(kotak, alat)
-    local ukuran = kotak.AbsoluteSize.X > 0 and kotak.AbsoluteSize.X or 56
-    if alat.TextureId ~= "" then
+    -- joran LX: tampilkan model joran yang sama dengan yang dipegang (bukan ikon seni "cincin")
+    local templatJoran
+    local namaJoran = alat:GetAttribute("LX_FishRod")
+    if type(namaJoran) == "string" then
+        local lx = ReplicatedStorage:FindFirstChild("LX_Fishing")
+        local rods = lx and lx:FindFirstChild("Rods")
+        templatJoran = rods and rods:FindFirstChild(namaJoran)
+    end
+    if alat.TextureId ~= "" and not templatJoran then
         local img = Instance.new("ImageLabel")
         img.Name = "Gambar"
         img.BackgroundTransparency = 1
@@ -420,7 +432,7 @@ local function pasangGambar(kotak, alat)
         img.Parent = kotak
         return true
     end
-    local ok, sumber, ikan = pcall(bagianTampak, alat)
+    local ok, sumber, ikan = pcall(bagianTampak, alat, templatJoran)
     if not ok or not sumber then
         return false
     end
@@ -450,6 +462,7 @@ local function pasangGambar(kotak, alat)
     kamera.FieldOfView = 30
     local jarak = sisi / 2 / math.tan(math.rad(15)) * 1.15
     local arah = ikan and Vector3.new(0.15, 0.25, 1).Unit or Vector3.new(0.7, 0.5, 1).Unit
+    if templatJoran then arah = Vector3.new(1, 0.4, 0.8).Unit end
     kamera.CFrame = CFrame.lookAt(pusat.Position + arah * jarak, pusat.Position)
     kamera.Parent = vp
     vp.CurrentCamera = kamera
@@ -644,17 +657,30 @@ gambarTas = function()
         return
     end
     local peta, daftar, jumlah = semuaBarang()
+    -- Barang BARU (belum pernah terlihat) otomatis mengisi kotak bar yang kosong. Barang lama yang sudah ada tidak
+    -- diisikan lagi otomatis; kalau tidak, kotak yang baru dikosongkan akan langsung terisi barang inventaris
+    -- dan pemain harus memindahkan satu per satu sampai habis.
     for _, nama in ipairs(daftar) do
-        if not disimpan[nama] and not diHotbar(nama) then
-            for i = 1, JUMLAH_SLOT do
-                if not slot[i] then
-                    slot[i] = nama
-                    break
+        if not dikenal[nama] then
+            dikenal[nama] = true
+            if not disimpan[nama] and not diHotbar(nama) then
+                for i = 1, JUMLAH_SLOT do
+                    if not slot[i] then
+                        slot[i] = nama
+                        break
+                    end
                 end
             end
         end
     end
     
+    do
+        local ada = {}
+        for _, nama in ipairs(daftar) do ada[nama] = true end
+        for nama in pairs(dikenal) do
+            if not ada[nama] then dikenal[nama] = nil end   -- barang hilang (dijual dll.): kalau muncul lagi dianggap baru
+        end
+    end
     local tanda = tostring(tasTerbuka) .. cari.Text .. tostring(pilihan.nama)
     for i = 1, JUMLAH_SLOT do
         tanda = tanda .. "|" .. tostring(slot[i])

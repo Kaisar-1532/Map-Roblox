@@ -148,7 +148,11 @@ local function orientFish(character: Model, st: State, dt: number)
 		elseif anim.klip == "Swim" or anim.klip == nil then
 			anim:main("Swim", 1.6)
 		end
-		anim:step(dt)
+		local kam = workspace.CurrentCamera
+		-- hemat: ikan yang jauh dari kamera (>150 stud) tidak dianimasikan
+		if not kam or (info.root.Position - kam.CFrame.Position).Magnitude < 150 then
+			anim:step(dt)
+		end
 		rootCf = anim:geserAkar()
 	end
 	local root = character:FindFirstChild("HumanoidRootPart")
